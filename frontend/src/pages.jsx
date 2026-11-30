@@ -3,6 +3,7 @@ import { LineChart, Line, BarChart, Bar, ScatterChart, Scatter, XAxis, YAxis, Ca
 import { api, imgUrl, apiUrl } from "./api";
 import { Spinner, Empty, ErrorBox, Badge, Stat, Modal, pct, fix, useLoad } from "./ui";
 import { AudioDatasetManager, LiveAudioPredict } from "./AudioComponents";
+import { PoseDatasetManager, LivePosePredict } from "./PoseComponents";
 
 const TYPE_BADGE = { image: ["Image", "indigo"], audio: ["Audio", "emerald"], pose: ["Pose", "amber"] };
 
@@ -31,10 +32,11 @@ export function Dashboard({ open, toast }) {
         <button className="btn" onClick={() => setM(true)}>+ New Project</button>
       </div>
       <ErrorBox error={error} />
-      {loading ? <Spinner /> : !data?.length ? <Empty>No projects yet. Create an Image or Audio classification project.</Empty> : (
+      {loading ? <Spinner /> : !data?.length ? <Empty>No projects yet. Create an Image, Audio, or Pose classification project.</Empty> : (
         <div className="grid md:grid-cols-3 gap-4">
           {data.map((p) => {
             const [tLabel, tColor] = TYPE_BADGE[p.project_type || "image"] || ["Image", "indigo"];
+            const unit = p.project_type === "audio" ? "clips" : p.project_type === "pose" ? "poses" : "images";
             return (
               <div key={p.id} className="card cursor-pointer hover:border-indigo-400" onClick={() => open(p.id)}>
                 <div className="flex justify-between items-start gap-2 mb-1">
@@ -44,7 +46,7 @@ export function Dashboard({ open, toast }) {
                 <div className="text-sm text-slate-500 mb-2">{p.description}</div>
                 <div className="flex gap-2 flex-wrap">
                   <Badge>{p.classes} classes</Badge>
-                  <Badge>{p.images} {p.project_type === "audio" ? "clips" : "images"}</Badge>
+                  <Badge>{p.images} {unit}</Badge>
                   <Badge color="indigo">{p.versions} models</Badge>
                 </div>
               </div>
@@ -60,14 +62,13 @@ export function Dashboard({ open, toast }) {
               {[
                 ["image", "Image", "Photos & Webcam"],
                 ["audio", "Audio", "Mic & WAV/MP3"],
-                ["pose", "Pose (Phase 2)", "Body Landmarks", true],
-              ].map(([val, title, sub, disabled]) => (
+                ["pose", "Pose", "Body Landmarks"],
+              ].map(([val, title, sub]) => (
                 <button
                   key={val}
                   type="button"
-                  disabled={disabled}
                   onClick={() => setF({ ...f, project_type: val })}
-                  className={`p-2 rounded-lg border text-left text-xs ${f.project_type === val ? "border-indigo-600 bg-indigo-50 text-indigo-900" : "border-slate-200"} ${disabled ? "opacity-40 cursor-not-allowed" : "hover:border-indigo-300"}`}
+                  className={`p-2 rounded-lg border text-left text-xs ${f.project_type === val ? "border-indigo-600 bg-indigo-50 text-indigo-900" : "border-slate-200 hover:border-indigo-300"}`}
                 >
                   <div className="font-semibold">{title}</div>
                   <div className="text-[11px] text-slate-500">{sub}</div>
@@ -92,6 +93,7 @@ export function Overview({ pid, go, toast, back }) {
   const n = p.classes.reduce((a, c) => a + c.images.length, 0);
   const best = v?.length ? Math.max(...v.map((x) => x.accuracy)) : null;
   const [tLabel, tColor] = TYPE_BADGE[p.project_type || "image"] || ["Image", "indigo"];
+  const unitLabel = p.project_type === "audio" ? "Audio clips" : p.project_type === "pose" ? "Pose samples" : "Images";
   const del = async () => { if (confirm("Delete this project and all its data?")) { await api.deleteProject(pid); toast("Project deleted"); back(); } };
   return (
     <div>
@@ -102,7 +104,7 @@ export function Overview({ pid, go, toast, back }) {
       <p className="text-slate-500 mb-4">{p.description}</p>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
         <Stat label="Classes" value={p.classes.length} />
-        <Stat label={p.project_type === "audio" ? "Audio clips" : "Images"} value={n} />
+        <Stat label={unitLabel} value={n} />
         <Stat label="Model versions" value={v?.length ?? 0} />
         <Stat label="Best accuracy" value={pct(best)} />
       </div>
@@ -126,6 +128,9 @@ export function Dataset({ pid, toast }) {
   if (p.project_type === "audio") {
     return <AudioDatasetManager pid={pid} project={p} toast={toast} reload={reload} />;
   }
+  if (p.project_type === "pose") {
+    return <PoseDatasetManager pid={pid} project={p} toast={toast} reload={reload} />;
+  }
   const run = async (fn, ok) => { try { await fn(); ok && toast(ok); reload(); } catch (e) { toast(e.message, true); } };
   const up = async (cid, files) => { setBusy(true); try { const r = await api.upload(cid, files); toast(`${r.saved} uploaded${r.errors.length ? `, ${r.errors.length} rejected: ${r.errors[0]}` : ""}`, r.errors.length > 0 && r.saved === 0); reload(); } catch (e) { toast(e.message, true); } setBusy(false); };
   return <div><h1 className="text-xl font-semibold mb-3">Dataset Manager</h1>
@@ -148,21 +153,23 @@ export function Health({ pid }) {
   if (loading) return <Spinner />; if (error) return <ErrorBox error={error} />;
   const bar = Object.entries(h.per_class).map(([name, count]) => ({ name, count }));
   const isAudio = h.media_type === "audio";
+  const isPose = h.media_type === "pose";
   return <div><h1 className="text-xl font-semibold mb-3">Dataset Health</h1>
     <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4">
       <Stat label="Health score" value={`${h.score}/100`} sub={h.grade} />
-      <Stat label={isAudio ? "Audio clips" : "Images"} value={h.total_images} />
+      <Stat label={isAudio ? "Audio clips" : isPose ? "Pose samples" : "Images"} value={h.total_images} />
       <Stat label="Balance ratio" value={h.balance} />
-      <Stat label={isAudio ? "Avg duration" : "Avg size"} value={isAudio ? `${h.avg_duration ?? 0}s` : `${h.avg_width}×${h.avg_height}`} sub={`${h.avg_file_kb} KB`} />
+      <Stat label={isAudio ? "Avg duration" : isPose ? "Avg visibility" : "Avg size"} value={isAudio ? `${h.avg_duration ?? 0}s` : isPose ? pct(h.avg_visibility) : `${h.avg_width}×${h.avg_height}`} sub={`${h.avg_file_kb} KB`} />
       {sp && <Stat label="Split tr/val/test" value={`${sp.train}/${sp.val}/${sp.test}`} />}
     </div>
     <div className="grid md:grid-cols-2 gap-4"><div className="card"><b>Samples per class</b><ResponsiveContainer height={220}><BarChart data={bar}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="name" /><YAxis allowDecimals={false} /><Tooltip /><Bar dataKey="count" fill="#6366f1" /></BarChart></ResponsiveContainer></div>
-      <div className="card"><b>Findings</b><ul className="text-sm mt-2 space-y-1">{(isAudio ? [["Missing / Invalid", h.invalid]] : [["Invalid", h.invalid], ["Very small", h.small], ["Blurry", h.blurry], ["Dark", h.dark], ["Bright", h.bright], ["Duplicate pairs", h.duplicates]]).map(([k, v]) => <li key={k} className="flex justify-between"><span>{k}</span><Badge color={v.length ? "amber" : "emerald"}>{v.length}</Badge></li>)}</ul>
+      <div className="card"><b>Findings</b><ul className="text-sm mt-2 space-y-1">{((isAudio || isPose) ? [["Missing / Invalid", h.invalid]] : [["Invalid", h.invalid], ["Very small", h.small], ["Blurry", h.blurry], ["Dark", h.dark], ["Bright", h.bright], ["Duplicate pairs", h.duplicates]]).map(([k, v]) => <li key={k} className="flex justify-between"><span>{k}</span><Badge color={v.length ? "amber" : "emerald"}>{v.length}</Badge></li>)}</ul>
         <b className="block mt-3">Recommendations</b><ul className="list-disc ml-5 text-sm">{h.recommendations.map((r, i) => <li key={i}>{r}</li>)}</ul></div></div></div>;
 }
 
 const Opt = (arr) => arr.map((x) => <option key={x}>{x}</option>);
 export function Train({ pid, toast }) {
+  const { data: proj } = useLoad(() => api.project(pid), [pid]);
   const [cfg, setCfg] = useState({ epochs: 5, batch_size: 16, learning_rate: 0.001, augmentation: true, early_stopping: true, patience: 3, seed: 42, train_ratio: 0.7 });
   const [pc, setPc] = useState(null); useEffect(() => { api.config().then((c) => { setPc(c); setCfg((x) => ({ ...x, ...c.defaults })); }).catch(() => {}); }, []);
   const fl = (k, arr) => arr.filter((p) => !pc?.demo_mode || !(pc[k === "epochs" ? "max_epochs" : "max_batch_size"]) || p <= pc[k === "epochs" ? "max_epochs" : "max_batch_size"]);
@@ -173,10 +180,11 @@ export function Train({ pid, toast }) {
   const start = async () => { try { setSt(null); const r = await api.train(pid, cfg); setRid(r.run_id); toast("Training started"); } catch (e) { toast(e.message, true); } };
   const num = (k, presets) => <div><select className="inp mb-1" value={presets.includes(cfg[k]) ? cfg[k] : "custom"} onChange={(e) => e.target.value !== "custom" && set(k, Number(e.target.value))}>{Opt(presets)}<option value="custom">Custom…</option></select><input className="inp" type="number" step="any" value={cfg[k]} onChange={(e) => set(k, Number(e.target.value))} /></div>;
   const running = st?.status === "running";
+  const isPose = proj?.project_type === "pose";
   return <div><h1 className="text-xl font-semibold mb-3">Training</h1>
-    {pc && <div className={`mb-3 text-sm p-3 rounded-lg border ${pc.demo_mode ? "bg-amber-50 border-amber-200 text-amber-900" : "bg-emerald-50 border-emerald-200 text-emerald-900"}`}><b>{pc.mode}</b> · input size {pc.img_size}px. {pc.demo_mode ? `Free-tier CPU server: max ${pc.max_epochs} epochs, batch ≤ ${pc.max_batch_size}, ${pc.max_images} samples per project, one training run at a time. Data is temporary. For large-scale training run the project locally.` : "No demo limits: use larger epochs, batch sizes and datasets (CPU speed depends on your machine)."}</div>}
+    {pc && <div className={`mb-3 text-sm p-3 rounded-lg border ${pc.demo_mode ? "bg-amber-50 border-amber-200 text-amber-900" : "bg-emerald-50 border-emerald-200 text-emerald-900"}`}><b>{pc.mode}</b> · {isPose ? "109 normalized pose keypoint features" : `input size ${pc.img_size}px`}. {pc.demo_mode ? `Free-tier CPU server: max ${pc.max_epochs} epochs, batch ≤ ${pc.max_batch_size}, ${pc.max_images} samples per project, one training run at a time. Data is temporary. For large-scale training run the project locally.` : "No demo limits: use larger epochs, batch sizes and datasets (CPU speed depends on your machine)."}</div>}
     <div className="card grid md:grid-cols-4 gap-3 mb-4">
-      <label className="text-sm">Model<select className="inp" disabled><option>MobileNetV2 (transfer learning)</option></select></label>
+      <label className="text-sm">Model<select className="inp" disabled><option>{isPose ? "Pose Keypoint MLP (33 landmarks)" : "MobileNetV2 (transfer learning)"}</option></select></label>
       <label className="text-sm">Epochs{num("epochs", fl("epochs", [5, 10, 25, 50, 100]))}</label><label className="text-sm">Batch size{num("batch_size", fl("batch_size", [16, 32, 64, 128, 256, 512]))}</label>
       <label className="text-sm">Learning rate{num("learning_rate", [0.1, 0.01, 0.001, 0.0001, 0.00001])}</label>
       <label className="text-sm">Patience<input className="inp" type="number" value={cfg.patience} onChange={(e) => set("patience", Number(e.target.value))} /></label>
@@ -215,6 +223,9 @@ export function Live({ pid, toast }) {
   if (projLoading) return <Spinner />;
   if (proj?.project_type === "audio") {
     return <LiveAudioPredict pid={pid} toast={toast} />;
+  }
+  if (proj?.project_type === "pose") {
+    return <LivePosePredict pid={pid} toast={toast} />;
   }
 
   const probs = res ? Object.entries(res.probabilities).map(([name, p]) => ({ name, p })).sort((a, b) => b.p - a.p) : [];
@@ -272,4 +283,4 @@ export function Excel({ toast }) {
 
 export function Reports({ pid }) { return <div><h1 className="text-xl font-semibold mb-3">Project Report</h1><p className="text-sm text-slate-500 mb-2">Print-friendly HTML report (use the Print button inside, then “Save as PDF”).</p><a className="btn inline-block mb-3" target="_blank" href={apiUrl(`/api/projects/${pid}/report`)}>Open in new tab</a><iframe title="report" src={apiUrl(`/api/projects/${pid}/report`)} className="w-full h-[70vh] card" /></div>; }
 
-export function About() { return <div className="card max-w-2xl"><h1 className="text-xl font-semibold mb-2">Smart ML Studio</h1><p className="text-sm">No-Code Machine Learning Platform supporting Image and Audio classification with dataset quality analysis, hyperparameter control, evaluation, versioning and an Excel experiment analyzer.</p><p className="text-sm mt-2">Stack: React, Vite, Tailwind, Recharts · FastAPI · TensorFlow/Keras (MobileNetV2) · SQLite. Storage: <code>storage/projects/&lt;id&gt;/</code>. Database: <code>data/smartml.db</code> (created automatically). Backend API docs (when reachable): <a className="underline text-indigo-600" href={apiUrl("/docs")}>/docs</a>.</p></div>; }
+export function About() { return <div className="card max-w-2xl"><h1 className="text-xl font-semibold mb-2">Smart ML Studio</h1><p className="text-sm">No-Code Machine Learning Platform supporting Image, Audio, and Pose classification with dataset quality analysis, hyperparameter control, evaluation, versioning and an Excel experiment analyzer.</p><p className="text-sm mt-2">Stack: React, Vite, Tailwind, Recharts · FastAPI · TensorFlow/Keras (MobileNetV2 & Pose Keypoint MLP) · MediaPipe · SQLite. Storage: <code>storage/projects/&lt;id&gt;/</code>. Database: <code>data/smartml.db</code> (created automatically). Backend API docs (when reachable): <a className="underline text-indigo-600" href={apiUrl("/docs")}>/docs</a>.</p></div>; }
