@@ -16,14 +16,17 @@ export const api = {
   addClass: (id, name) => req(`/api/projects/${id}/classes`, J("POST", { name })), renameClass: (id, name) => req(`/api/classes/${id}`, J("PUT", { name })),
   deleteClass: (id) => req(`/api/classes/${id}`, { method: "DELETE" }),
   upload: (cid, files) => { const f = new FormData(); [...files].forEach((x) => f.append("files", x)); return req(`/api/classes/${cid}/images`, { method: "POST", body: f }); },
+  uploadAudio: (cid, files) => { const f = new FormData(); [...files].forEach((x) => f.append("files", x)); return req(`/api/classes/${cid}/audio`, { method: "POST", body: f }); },
   deleteImage: (id) => req(`/api/images/${id}`, { method: "DELETE" }),
   datasetHealth: (id) => req(`/api/projects/${id}/dataset-health`), split: (id, t) => req(`/api/projects/${id}/split?train=${t}`),
   train: (id, cfg) => req(`/api/projects/${id}/train`, J("POST", cfg)), status: (rid) => req(`/api/training/${rid}`),
   cancel: (rid) => req(`/api/training/${rid}/cancel`, { method: "POST" }), runs: (id) => req(`/api/projects/${id}/training-runs`),
   predict: (id, file) => { const f = new FormData(); f.append("file", file); return req(`/api/projects/${id}/predict`, { method: "POST", body: f }); },
+  predictAudio: (id, file) => { const f = new FormData(); f.append("file", file); return req(`/api/projects/${id}/predict-audio`, { method: "POST", body: f }); },
   evaluate: (id) => req(`/api/projects/${id}/evaluate`, { method: "POST" }),
   versions: (id) => req(`/api/projects/${id}/model-versions`), experiments: (id) => req(`/api/projects/${id}/experiments`),
   excelUpload: (file) => { const f = new FormData(); f.append("file", file); return req("/api/experiments/upload-excel", { method: "POST", body: f }); },
   excelGet: (eid, q = "") => req(`/api/experiments/excel/${eid}?${q}`), excelLatest: () => req("/api/experiments/excel-latest"),
 };
 export const imgUrl = (id) => `${API}/api/images/${id}/file`;
+export const specUrl = (id) => `${API}/api/images/${id}/spectrogram`;
