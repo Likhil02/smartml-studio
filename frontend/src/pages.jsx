@@ -2,34 +2,132 @@ import React, { useState, useRef, useEffect } from "react";
 import { LineChart, Line, BarChart, Bar, ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { api, imgUrl, apiUrl } from "./api";
 import { Spinner, Empty, ErrorBox, Badge, Stat, Modal, pct, fix, useLoad } from "./ui";
+import { AudioDatasetManager, LiveAudioPredict } from "./AudioComponents";
+
+const TYPE_BADGE = { image: ["Image", "indigo"], audio: ["Audio", "emerald"], pose: ["Pose", "amber"] };
 
 export function Dashboard({ open, toast }) {
-  const { data, error, loading, reload } = useLoad(api.projects, []); const [m, setM] = useState(false); const [f, setF] = useState({ name: "", description: "" });
-  const create = async () => { try { const p = await api.createProject(f); setM(false); toast("Project created"); open(p.id); } catch (e) { toast(e.message, true); } };
-  return <div><div className="flex justify-between mb-4"><h1 className="text-xl font-semibold">Dashboard</h1><button className="btn" onClick={() => setM(true)}>+ New Project</button></div>
-    <ErrorBox error={error} />{loading ? <Spinner /> : !data?.length ? <Empty>No projects yet. Create your first project.</Empty> :
-      <div className="grid md:grid-cols-3 gap-4">{data.map((p) => <div key={p.id} className="card cursor-pointer hover:border-indigo-400" onClick={() => open(p.id)}>
-        <div className="font-semibold">{p.name}</div><div className="text-sm text-slate-500 mb-2">{p.description}</div>
-        <div className="flex gap-2"><Badge>{p.classes} classes</Badge><Badge>{p.images} images</Badge><Badge color="indigo">{p.versions} models</Badge></div></div>)}</div>}
-    {m && <Modal title="Create Project" onClose={() => setM(false)}><input className="inp mb-2" placeholder="Project name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
-      <textarea className="inp mb-3" placeholder="Description" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /><button className="btn" disabled={!f.name.trim()} onClick={create}>Create</button></Modal>}</div>;
+  const { data, error, loading } = useLoad(api.projects, []);
+  const [m, setM] = useState(false);
+  const [f, setF] = useState({ name: "", description: "", project_type: "image" });
+  const create = async () => {
+    try {
+      const p = await api.createProject(f);
+      setM(false);
+      setF({ name: "", description: "", project_type: "image" });
+      toast("Project created");
+      open(p.id);
+    } catch (e) {
+      toast(e.message, true);
+    }
+  };
+  return (
+    <div>
+      <div className="flex justify-between items-center mb-4">
+        <div>
+          <h1 className="text-xl font-semibold">Dashboard</h1>
+          <p className="text-xs text-slate-500">SmartML Studio — No-Code Machine Learning Platform</p>
+        </div>
+        <button className="btn" onClick={() => setM(true)}>+ New Project</button>
+      </div>
+      <ErrorBox error={error} />
+      {loading ? <Spinner /> : !data?.length ? <Empty>No projects yet. Create an Image or Audio classification project.</Empty> : (
+        <div className="grid md:grid-cols-3 gap-4">
+          {data.map((p) => {
+            const [tLabel, tColor] = TYPE_BADGE[p.project_type || "image"] || ["Image", "indigo"];
+            return (
+              <div key={p.id} className="card cursor-pointer hover:border-indigo-400" onClick={() => open(p.id)}>
+                <div className="flex justify-between items-start gap-2 mb-1">
+                  <div className="font-semibold">{p.name}</div>
+                  <Badge color={tColor}>{tLabel}</Badge>
+                </div>
+                <div className="text-sm text-slate-500 mb-2">{p.description}</div>
+                <div className="flex gap-2 flex-wrap">
+                  <Badge>{p.classes} classes</Badge>
+                  <Badge>{p.images} {p.project_type === "audio" ? "clips" : "images"}</Badge>
+                  <Badge color="indigo">{p.versions} models</Badge>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {m && (
+        <Modal title="Create Project" onClose={() => setM(false)}>
+          <div className="mb-3">
+            <label className="block text-xs font-medium text-slate-600 mb-1">Project Type</label>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                ["image", "Image", "Photos & Webcam"],
+                ["audio", "Audio", "Mic & WAV/MP3"],
+                ["pose", "Pose (Phase 2)", "Body Landmarks", true],
+              ].map(([val, title, sub, disabled]) => (
+                <button
+                  key={val}
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => setF({ ...f, project_type: val })}
+                  className={`p-2 rounded-lg border text-left text-xs ${f.project_type === val ? "border-indigo-600 bg-indigo-50 text-indigo-900" : "border-slate-200"} ${disabled ? "opacity-40 cursor-not-allowed" : "hover:border-indigo-300"}`}
+                >
+                  <div className="font-semibold">{title}</div>
+                  <div className="text-[11px] text-slate-500">{sub}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+          <input className="inp mb-2" placeholder="Project name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+          <textarea className="inp mb-3" placeholder="Description" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
+          <button className="btn" disabled={!f.name.trim()} onClick={create}>Create</button>
+        </Modal>
+      )}
+    </div>
+  );
 }
 
 export function Overview({ pid, go, toast, back }) {
-  const { data: p, error, loading } = useLoad(() => api.project(pid), [pid]); const { data: v } = useLoad(() => api.versions(pid), [pid]);
-  if (loading) return <Spinner />; if (error) return <ErrorBox error={error} />;
-  const n = p.classes.reduce((a, c) => a + c.images.length, 0); const best = v?.length ? Math.max(...v.map((x) => x.accuracy)) : null;
+  const { data: p, error, loading } = useLoad(() => api.project(pid), [pid]);
+  const { data: v } = useLoad(() => api.versions(pid), [pid]);
+  if (loading) return <Spinner />;
+  if (error) return <ErrorBox error={error} />;
+  const n = p.classes.reduce((a, c) => a + c.images.length, 0);
+  const best = v?.length ? Math.max(...v.map((x) => x.accuracy)) : null;
+  const [tLabel, tColor] = TYPE_BADGE[p.project_type || "image"] || ["Image", "indigo"];
   const del = async () => { if (confirm("Delete this project and all its data?")) { await api.deleteProject(pid); toast("Project deleted"); back(); } };
-  return <div><h1 className="text-xl font-semibold">{p.name}</h1><p className="text-slate-500 mb-4">{p.description}</p>
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4"><Stat label="Classes" value={p.classes.length} /><Stat label="Images" value={n} /><Stat label="Model versions" value={v?.length ?? 0} /><Stat label="Best accuracy" value={pct(best)} /></div>
-    <div className="flex gap-2 flex-wrap"><button className="btn" onClick={() => go("dataset")}>Manage dataset</button><button className="btn2" onClick={() => go("health")}>Dataset health</button><button className="btn2" onClick={() => go("train")}>Train</button><button className="btn2" onClick={del}>Delete project</button></div></div>;
+  return (
+    <div>
+      <div className="flex items-center gap-2 mb-1">
+        <h1 className="text-xl font-semibold">{p.name}</h1>
+        <Badge color={tColor}>{tLabel} Classification</Badge>
+      </div>
+      <p className="text-slate-500 mb-4">{p.description}</p>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+        <Stat label="Classes" value={p.classes.length} />
+        <Stat label={p.project_type === "audio" ? "Audio clips" : "Images"} value={n} />
+        <Stat label="Model versions" value={v?.length ?? 0} />
+        <Stat label="Best accuracy" value={pct(best)} />
+      </div>
+      <div className="flex gap-2 flex-wrap">
+        <button className="btn" onClick={() => go("dataset")}>Manage dataset</button>
+        <button className="btn2" onClick={() => go("health")}>Dataset health</button>
+        <button className="btn2" onClick={() => go("train")}>Train</button>
+        <button className="btn2" onClick={() => go("live")}>Live prediction</button>
+        <button className="btn2" onClick={del}>Delete project</button>
+      </div>
+    </div>
+  );
 }
 
 export function Dataset({ pid, toast }) {
-  const { data: p, error, loading, reload } = useLoad(() => api.project(pid), [pid]); const [name, setName] = useState(""); const [busy, setBusy] = useState(false);
+  const { data: p, error, loading, reload } = useLoad(() => api.project(pid), [pid]);
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  if (loading) return <Spinner />;
+  if (error) return <ErrorBox error={error} />;
+  if (p.project_type === "audio") {
+    return <AudioDatasetManager pid={pid} project={p} toast={toast} reload={reload} />;
+  }
   const run = async (fn, ok) => { try { await fn(); ok && toast(ok); reload(); } catch (e) { toast(e.message, true); } };
   const up = async (cid, files) => { setBusy(true); try { const r = await api.upload(cid, files); toast(`${r.saved} uploaded${r.errors.length ? `, ${r.errors.length} rejected: ${r.errors[0]}` : ""}`, r.errors.length > 0 && r.saved === 0); reload(); } catch (e) { toast(e.message, true); } setBusy(false); };
-  if (loading) return <Spinner />; if (error) return <ErrorBox error={error} />;
   return <div><h1 className="text-xl font-semibold mb-3">Dataset Manager</h1>
     <div className="flex gap-2 mb-4 max-w-2xl"><input className="inp" placeholder="New class name" value={name} onChange={(e) => setName(e.target.value)} /><button className="btn" disabled={!name.trim()} onClick={() => run(async () => { await api.addClass(pid, name); setName(""); }, "Class added")}>Add class</button><button className="btn2 whitespace-nowrap" title="Synthetic shapes dataset bundled with the app" onClick={() => run(async () => { const r = await api.loadSample(pid); toast(`Loaded ${r.saved} sample images (${r.classes.join(", ")})`); }, null)}>Load sample dataset</button></div>
     {!p.classes.length && <Empty>Add at least two classes, then upload images.</Empty>}
@@ -49,10 +147,17 @@ export function Health({ pid }) {
   if (!hasPid) return <Empty>Select or create a project first.</Empty>;
   if (loading) return <Spinner />; if (error) return <ErrorBox error={error} />;
   const bar = Object.entries(h.per_class).map(([name, count]) => ({ name, count }));
+  const isAudio = h.media_type === "audio";
   return <div><h1 className="text-xl font-semibold mb-3">Dataset Health</h1>
-    <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4"><Stat label="Health score" value={`${h.score}/100`} sub={h.grade} /><Stat label="Images" value={h.total_images} /><Stat label="Balance ratio" value={h.balance} /><Stat label="Avg size" value={`${h.avg_width}×${h.avg_height}`} sub={`${h.avg_file_kb} KB`} />{sp && <Stat label="Split tr/val/test" value={`${sp.train}/${sp.val}/${sp.test}`} />}</div>
-    <div className="grid md:grid-cols-2 gap-4"><div className="card"><b>Images per class</b><ResponsiveContainer height={220}><BarChart data={bar}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="name" /><YAxis allowDecimals={false} /><Tooltip /><Bar dataKey="count" fill="#6366f1" /></BarChart></ResponsiveContainer></div>
-      <div className="card"><b>Findings</b><ul className="text-sm mt-2 space-y-1">{[["Invalid", h.invalid], ["Very small", h.small], ["Blurry", h.blurry], ["Dark", h.dark], ["Bright", h.bright], ["Duplicate pairs", h.duplicates]].map(([k, v]) => <li key={k} className="flex justify-between"><span>{k}</span><Badge color={v.length ? "amber" : "emerald"}>{v.length}</Badge></li>)}</ul>
+    <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4">
+      <Stat label="Health score" value={`${h.score}/100`} sub={h.grade} />
+      <Stat label={isAudio ? "Audio clips" : "Images"} value={h.total_images} />
+      <Stat label="Balance ratio" value={h.balance} />
+      <Stat label={isAudio ? "Avg duration" : "Avg size"} value={isAudio ? `${h.avg_duration ?? 0}s` : `${h.avg_width}×${h.avg_height}`} sub={`${h.avg_file_kb} KB`} />
+      {sp && <Stat label="Split tr/val/test" value={`${sp.train}/${sp.val}/${sp.test}`} />}
+    </div>
+    <div className="grid md:grid-cols-2 gap-4"><div className="card"><b>Samples per class</b><ResponsiveContainer height={220}><BarChart data={bar}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="name" /><YAxis allowDecimals={false} /><Tooltip /><Bar dataKey="count" fill="#6366f1" /></BarChart></ResponsiveContainer></div>
+      <div className="card"><b>Findings</b><ul className="text-sm mt-2 space-y-1">{(isAudio ? [["Missing / Invalid", h.invalid]] : [["Invalid", h.invalid], ["Very small", h.small], ["Blurry", h.blurry], ["Dark", h.dark], ["Bright", h.bright], ["Duplicate pairs", h.duplicates]]).map(([k, v]) => <li key={k} className="flex justify-between"><span>{k}</span><Badge color={v.length ? "amber" : "emerald"}>{v.length}</Badge></li>)}</ul>
         <b className="block mt-3">Recommendations</b><ul className="list-disc ml-5 text-sm">{h.recommendations.map((r, i) => <li key={i}>{r}</li>)}</ul></div></div></div>;
 }
 
@@ -69,7 +174,7 @@ export function Train({ pid, toast }) {
   const num = (k, presets) => <div><select className="inp mb-1" value={presets.includes(cfg[k]) ? cfg[k] : "custom"} onChange={(e) => e.target.value !== "custom" && set(k, Number(e.target.value))}>{Opt(presets)}<option value="custom">Custom…</option></select><input className="inp" type="number" step="any" value={cfg[k]} onChange={(e) => set(k, Number(e.target.value))} /></div>;
   const running = st?.status === "running";
   return <div><h1 className="text-xl font-semibold mb-3">Training</h1>
-    {pc && <div className={`mb-3 text-sm p-3 rounded-lg border ${pc.demo_mode ? "bg-amber-50 border-amber-200 text-amber-900" : "bg-emerald-50 border-emerald-200 text-emerald-900"}`}><b>{pc.mode}</b> · image size {pc.img_size}px. {pc.demo_mode ? `Free-tier CPU server: max ${pc.max_epochs} epochs, batch ≤ ${pc.max_batch_size}, ${pc.max_images} images per project, one training run at a time. Data is temporary. For large-scale training run the project locally.` : "No demo limits: use larger epochs, batch sizes and datasets (CPU speed depends on your machine)."}</div>}
+    {pc && <div className={`mb-3 text-sm p-3 rounded-lg border ${pc.demo_mode ? "bg-amber-50 border-amber-200 text-amber-900" : "bg-emerald-50 border-emerald-200 text-emerald-900"}`}><b>{pc.mode}</b> · input size {pc.img_size}px. {pc.demo_mode ? `Free-tier CPU server: max ${pc.max_epochs} epochs, batch ≤ ${pc.max_batch_size}, ${pc.max_images} samples per project, one training run at a time. Data is temporary. For large-scale training run the project locally.` : "No demo limits: use larger epochs, batch sizes and datasets (CPU speed depends on your machine)."}</div>}
     <div className="card grid md:grid-cols-4 gap-3 mb-4">
       <label className="text-sm">Model<select className="inp" disabled><option>MobileNetV2 (transfer learning)</option></select></label>
       <label className="text-sm">Epochs{num("epochs", fl("epochs", [5, 10, 25, 50, 100]))}</label><label className="text-sm">Batch size{num("batch_size", fl("batch_size", [16, 32, 64, 128, 256, 512]))}</label>
@@ -97,6 +202,7 @@ export function Evaluation({ pid }) {
 }
 
 export function Live({ pid, toast }) {
+  const { data: proj, loading: projLoading } = useLoad(() => api.project(pid), [pid]);
   const [res, setRes] = useState(null); const [img, setImg] = useState(null); const [cam, setCam] = useState(false); const vid = useRef(); const stream = useRef(); const timer = useRef(); const busy = useRef(false);
   const show = (r) => setRes(r); const fail = (e) => { toast(e.message, true); stop(); };
   const onFile = async (f) => { if (!f) return; setImg(URL.createObjectURL(f)); try { show(await api.predict(pid, f)); } catch (e) { toast(e.message, true); } };
@@ -105,6 +211,12 @@ export function Live({ pid, toast }) {
     timer.current = setInterval(async () => { if (busy.current) return; busy.current = true; try { show(await api.predict(pid, await grab())); } catch (e) { fail(e); } busy.current = false; }, 1000); } catch (e) { toast("Camera unavailable: " + e.message, true); } };
   const stop = () => { clearInterval(timer.current); stream.current?.getTracks().forEach((t) => t.stop()); setCam(false); };
   useEffect(() => stop, []);
+
+  if (projLoading) return <Spinner />;
+  if (proj?.project_type === "audio") {
+    return <LiveAudioPredict pid={pid} toast={toast} />;
+  }
+
   const probs = res ? Object.entries(res.probabilities).map(([name, p]) => ({ name, p })).sort((a, b) => b.p - a.p) : [];
   return <div><h1 className="text-xl font-semibold mb-3">Live Prediction</h1><div className="grid md:grid-cols-2 gap-4"><div className="card"><b>Input</b>
     <video ref={vid} muted playsInline className={`w-full rounded mt-2 ${cam ? "" : "hidden"}`} />{!cam && img && <img src={img} className="w-full rounded mt-2" />}
@@ -160,4 +272,4 @@ export function Excel({ toast }) {
 
 export function Reports({ pid }) { return <div><h1 className="text-xl font-semibold mb-3">Project Report</h1><p className="text-sm text-slate-500 mb-2">Print-friendly HTML report (use the Print button inside, then “Save as PDF”).</p><a className="btn inline-block mb-3" target="_blank" href={apiUrl(`/api/projects/${pid}/report`)}>Open in new tab</a><iframe title="report" src={apiUrl(`/api/projects/${pid}/report`)} className="w-full h-[70vh] card" /></div>; }
 
-export function About() { return <div className="card max-w-2xl"><h1 className="text-xl font-semibold mb-2">Smart ML Studio</h1><p className="text-sm">MScIT final-year project. Teachable Machine-style image classification with dataset quality analysis, hyperparameter control, evaluation, versioning and an Excel experiment analyzer.</p><p className="text-sm mt-2">Stack: React, Vite, Tailwind, Recharts · FastAPI · TensorFlow/Keras (MobileNetV2) · SQLite. Storage: <code>storage/projects/&lt;id&gt;/</code>. Database: <code>data/smartml.db</code> (created automatically). Backend API docs (when reachable): <a className="underline text-indigo-600" href={apiUrl("/docs")}>/docs</a>.</p></div>; }
+export function About() { return <div className="card max-w-2xl"><h1 className="text-xl font-semibold mb-2">Smart ML Studio</h1><p className="text-sm">No-Code Machine Learning Platform supporting Image and Audio classification with dataset quality analysis, hyperparameter control, evaluation, versioning and an Excel experiment analyzer.</p><p className="text-sm mt-2">Stack: React, Vite, Tailwind, Recharts · FastAPI · TensorFlow/Keras (MobileNetV2) · SQLite. Storage: <code>storage/projects/&lt;id&gt;/</code>. Database: <code>data/smartml.db</code> (created automatically). Backend API docs (when reachable): <a className="underline text-indigo-600" href={apiUrl("/docs")}>/docs</a>.</p></div>; }
