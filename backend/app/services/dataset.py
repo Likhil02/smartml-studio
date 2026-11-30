@@ -25,7 +25,11 @@ def image_path(pid, cid, filename): return class_dir(pid, cid) / safe_name(filen
 
 def load_array(path, size=IMG_SIZE):
     p = Path(path)
-    if p.suffix.lower() in AUDIO_EXTS:
+    ext = p.suffix.lower()
+    if ext == ".json":
+        from .pose import load_pose_array
+        return load_pose_array(p)
+    if ext in AUDIO_EXTS:
         from .audio import load_audio_array
         return load_audio_array(p, size)
     im = Image.open(p).convert("RGB").resize((size, size))
