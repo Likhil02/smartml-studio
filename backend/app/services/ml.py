@@ -1,4 +1,4 @@
-"""TensorFlow/Keras transfer learning (MobileNetV2). TensorFlow is imported lazily so the API starts without it."""
+"""TensorFlow/Keras transfer learning (MobileNetV2 for Image/Audio, Dense MLP for Pose)."""
 import json, time, threading
 from pathlib import Path
 import numpy as np
@@ -7,6 +7,7 @@ from .. import db
 from .dataset import split_dataset, load_array
 from .storage import project_dir
 from .overfit import detect
+from .pose import FEATURE_DIM
 
 CANCEL = {}
 ACTIVE = set()   # run ids currently training in this process
@@ -30,16 +31,29 @@ def validate_config(c):
 
 def augment_layers(tf, project_type="image"):
     if project_type == "audio":
-        # SpecAugment-inspired mild frequency/time zoom & gain shift (never flip time horizontally)
         return tf.keras.Sequential([
             tf.keras.layers.RandomZoom(height_factor=(-0.05, 0.05), width_factor=(-0.08, 0.08)),
             tf.keras.layers.RandomBrightness(0.08),
         ])
-    # mild only: faces are not flipped vertically / rotated heavily
     return tf.keras.Sequential([tf.keras.layers.RandomFlip("horizontal"), tf.keras.layers.RandomRotation(0.05), tf.keras.layers.RandomZoom(0.1), tf.keras.layers.RandomBrightness(0.1)])
 
 def _arrays(items):
     X = np.stack([load_array(p) for p, _ in items]); y = np.array([i for _, i in items]); return X, y
+
+def _build_pose_model(tf, n_classes: int, lr: float, augmentation: bool):
+    inp = tf.keras.Input((FEATURE_DIM,))
+    x = inp
+    if augmentation:
+        x = tf.keras.layers.GaussianNoise(0.02)(x)
+    x = tf.keras.layers.Dense(128, activation="relu")(x)
+    x = tf.keras.layers.BatchNormalization()(x)
+    x = tf.keras.layers.Dropout(0.25)(x)
+    x = tf.keras.layers.Dense(64, activation="relu")(x)
+    x = tf.keras.layers.Dropout(0.15)(x)
+    out = tf.keras.layers.Dense(n_classes, activation="softmax")(x)
+    model = tf.keras.Model(inp, out)
+    model.compile(optimizer=tf.keras.optimizers.Adam(lr), loss="sparse_categorical_crossentropy", metrics=["accuracy"])
+    return model
 
 def start_training(pid, cfg):
     validate_config(cfg); _tf()
@@ -58,15 +72,19 @@ def _train(rid, pid, cfg, classes, sp, ptype="image"):
     try:
         tf = _tf(); tf.keras.utils.set_random_seed(cfg.get("seed", 42))
         Xtr, ytr = _arrays(sp["train"]); Xva, yva = _arrays(sp["val"]); n = len(classes)
-        base = tf.keras.applications.MobileNetV2(input_shape=(IMG_SIZE, IMG_SIZE, 3), include_top=False, weights="imagenet"); base.trainable = False
-        inp = tf.keras.Input((IMG_SIZE, IMG_SIZE, 3)); x = inp
-        if cfg.get("augmentation", True): x = augment_layers(tf, ptype)(x)
-        x = tf.keras.layers.Rescaling(1.0 / 127.5, offset=-1.0)(x)   # MobileNetV2 expects [-1, 1]
-        x = base(x, training=False); x = tf.keras.layers.GlobalAveragePooling2D()(x); x = tf.keras.layers.Dropout(0.2)(x)
-        out = tf.keras.layers.Dense(n, activation="softmax")(x); model = tf.keras.Model(inp, out)
-        model.compile(optimizer=tf.keras.optimizers.Adam(cfg["learning_rate"]), loss="sparse_categorical_crossentropy", metrics=["accuracy"])
-        hist = []
 
+        if ptype == "pose":
+            model = _build_pose_model(tf, n, cfg["learning_rate"], cfg.get("augmentation", True))
+        else:
+            base = tf.keras.applications.MobileNetV2(input_shape=(IMG_SIZE, IMG_SIZE, 3), include_top=False, weights="imagenet"); base.trainable = False
+            inp = tf.keras.Input((IMG_SIZE, IMG_SIZE, 3)); x = inp
+            if cfg.get("augmentation", True): x = augment_layers(tf, ptype)(x)
+            x = tf.keras.layers.Rescaling(1.0 / 127.5, offset=-1.0)(x)
+            x = base(x, training=False); x = tf.keras.layers.GlobalAveragePooling2D()(x); x = tf.keras.layers.Dropout(0.2)(x)
+            out = tf.keras.layers.Dense(n, activation="softmax")(x); model = tf.keras.Model(inp, out)
+            model.compile(optimizer=tf.keras.optimizers.Adam(cfg["learning_rate"]), loss="sparse_categorical_crossentropy", metrics=["accuracy"])
+
+        hist = []
         class CB(tf.keras.callbacks.Callback):
             def on_epoch_end(s, ep, logs=None):
                 h = {"epoch": ep + 1, "acc": float(logs["accuracy"]), "val_acc": float(logs["val_accuracy"]), "loss": float(logs["loss"]), "val_loss": float(logs["val_loss"])}
