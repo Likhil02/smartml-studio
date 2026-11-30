@@ -1,11 +1,12 @@
-import json, io
+import json, io, wave, math, random
+import numpy as np
 from fastapi import FastAPI, UploadFile, File, HTTPException, Form
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, Field
 from . import db
 from .config import STORAGE, SAMPLE_DIR, DEMO_MODE, MAX_DEMO_IMAGES, cors_origins, public_config
-from .services import dataset as ds, health, ml, excel_analyzer as xa
+from .services import dataset as ds, health, ml, excel_analyzer as xa, audio as au
 from .services.storage import safe_name, project_dir, class_dir, remove_tree, inside
 
 app = FastAPI(title="Smart ML Studio")
@@ -26,9 +27,13 @@ def need_project(pid):
     return p
 
 class ProjectIn(BaseModel):
-    name: str = Field(min_length=1, max_length=80); description: str = Field("", max_length=500)
+    name: str = Field(min_length=1, max_length=80)
+    description: str = Field("", max_length=500)
+    project_type: str = Field("image", pattern="^(image|audio|pose)$")
+
 class ClassIn(BaseModel):
     name: str = Field(min_length=1, max_length=40)
+
 class TrainIn(BaseModel):
     epochs: int = 5; batch_size: int = 16; learning_rate: float = 0.001; augmentation: bool = True
     early_stopping: bool = True; patience: int = 3; seed: int = 42; train_ratio: float = 0.7
@@ -41,7 +46,8 @@ def list_projects():
 
 @app.post("/api/projects")
 def create_project(b: ProjectIn):
-    pid = db.ex("INSERT INTO projects(name,description) VALUES(?,?)", (b.name.strip(), b.description)); project_dir(pid); return need_project(pid)
+    pid = db.ex("INSERT INTO projects(name,description,project_type) VALUES(?,?,?)", (b.name.strip(), b.description, b.project_type))
+    project_dir(pid); return need_project(pid)
 
 @app.get("/api/projects/{pid}")
 def get_project(pid: int):
@@ -80,37 +86,91 @@ async def upload_images(cid: int, files: list[UploadFile] = File(...)):
         room = MAX_DEMO_IMAGES - db.q1("SELECT COUNT(*) n FROM images i JOIN classes c ON c.id=i.class_id WHERE c.project_id=?", (c["project_id"],))["n"]
     for f in files:
         if room is not None and room <= 0:
-            errors.append(f"Demo limit reached ({MAX_DEMO_IMAGES} images per project); '{safe_name(f.filename)}' skipped"); continue
+            errors.append(f"Demo limit reached ({MAX_DEMO_IMAGES} samples per project); '{safe_name(f.filename)}' skipped"); continue
         try: ds.save_image(c["project_id"], cid, f.filename, await f.read()); saved += 1; room = None if room is None else room - 1
         except ValueError as e: errors.append(str(e))
     return {"saved": saved, "errors": errors}
 
+@app.post("/api/classes/{cid}/audio")
+async def upload_audio(cid: int, files: list[UploadFile] = File(...)):
+    c = db.q1("SELECT * FROM classes WHERE id=?", (cid,))
+    if not c: raise HTTPException(404, "Class not found")
+    saved, errors = 0, []
+    room = None
+    if DEMO_MODE:
+        room = MAX_DEMO_IMAGES - db.q1("SELECT COUNT(*) n FROM images i JOIN classes c ON c.id=i.class_id WHERE c.project_id=?", (c["project_id"],))["n"]
+    for f in files:
+        if room is not None and room <= 0:
+            errors.append(f"Demo limit reached ({MAX_DEMO_IMAGES} samples per project); '{safe_name(f.filename)}' skipped"); continue
+        try:
+            au.save_audio(c["project_id"], cid, f.filename or "recording.wav", await f.read())
+            saved += 1
+            room = None if room is None else room - 1
+        except ValueError as e:
+            errors.append(str(e))
+    return {"saved": saved, "errors": errors}
+
 @app.post("/api/projects/{pid}/load-sample")
 def load_sample(pid: int):
-    """Copy the bundled synthetic sample dataset (backend/sample_data/<class>/*.png) into this project."""
-    need_project(pid)
+    """Copy bundled synthetic image dataset or generate synthetic tone dataset for audio projects."""
+    p = need_project(pid)
+    if p.get("project_type") == "audio":
+        return _load_sample_audio(pid)
     if not SAMPLE_DIR.exists(): raise HTTPException(404, "Bundled sample dataset not found")
     saved = 0; names = []
-    for d in sorted(p for p in SAMPLE_DIR.iterdir() if p.is_dir()):
+    for d in sorted(x for x in SAMPLE_DIR.iterdir() if x.is_dir()):
         row = db.q1("SELECT id FROM classes WHERE project_id=? AND name=?", (pid, d.name))
         cid = row["id"] if row else db.ex("INSERT INTO classes(project_id,name) VALUES(?,?)", (pid, d.name)); names.append(d.name)
-        if db.q1("SELECT 1 x FROM images WHERE class_id=? LIMIT 1", (cid,)): continue   # never duplicate images on repeat clicks
+        if db.q1("SELECT 1 x FROM images WHERE class_id=? LIMIT 1", (cid,)): continue
         for f in sorted(d.glob("*.png")): ds.save_image(pid, cid, f.name, f.read_bytes()); saved += 1
     return {"saved": saved, "classes": names}
+
+def _load_sample_audio(pid: int):
+    rng = random.Random(42)
+    tones = {"low_tone_300hz": 300.0, "mid_tone_800hz": 800.0, "high_tone_1800hz": 1800.0}
+    sr = 16000; dur = 1.0; saved = 0
+    for cname, freq in tones.items():
+        row = db.q1("SELECT id FROM classes WHERE project_id=? AND name=?", (pid, cname))
+        cid = row["id"] if row else db.ex("INSERT INTO classes(project_id,name) VALUES(?,?)", (pid, cname))
+        if db.q1("SELECT 1 x FROM images WHERE class_id=? LIMIT 1", (cid,)): continue
+        for k in range(10):
+            f_var = freq * rng.uniform(0.92, 1.08)
+            t = np.linspace(0, dur, int(sr * dur), endpoint=False)
+            sig = 0.5 * np.sin(2 * math.pi * f_var * t) + 0.15 * np.sin(4 * math.pi * f_var * t) + np.random.default_rng(k).normal(0, 0.03, len(t))
+            pcm = (np.clip(sig, -1, 1) * 32767).astype(np.int16)
+            buf = io.BytesIO()
+            with wave.open(buf, "wb") as wf:
+                wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(sr); wf.writeframes(pcm.tobytes())
+            au.save_audio(pid, cid, f"{cname}_{k:02d}.wav", buf.getvalue())
+            saved += 1
+    return {"saved": saved, "classes": list(tones.keys())}
 
 @app.get("/api/images/{iid}/file")
 def image_file(iid: int):
     r = db.q1("SELECT i.filename, i.class_id, c.project_id FROM images i JOIN classes c ON c.id=i.class_id WHERE i.id=?", (iid,))
-    if not r: raise HTTPException(404, "Image not found")
+    if not r: raise HTTPException(404, "File not found")
     p = inside(STORAGE, class_dir(r["project_id"], r["class_id"]) / safe_name(r["filename"]))
     if not p.exists(): raise HTTPException(404, "File missing")
     return FileResponse(p)
 
+@app.get("/api/images/{iid}/spectrogram")
+def audio_spectrogram(iid: int):
+    r = db.q1("SELECT i.filename, i.spectrogram_file, i.class_id, c.project_id FROM images i JOIN classes c ON c.id=i.class_id WHERE i.id=?", (iid,))
+    if not r: raise HTTPException(404, "Sample not found")
+    cdir = class_dir(r["project_id"], r["class_id"])
+    spec_name = r.get("spectrogram_file") or f"{__import__('pathlib').Path(r['filename']).stem}_spec.png"
+    p = inside(STORAGE, cdir / safe_name(spec_name))
+    if not p.exists(): raise HTTPException(404, "Spectrogram missing")
+    return FileResponse(p)
+
 @app.delete("/api/images/{iid}")
 def del_image(iid: int):
-    r = db.q1("SELECT i.filename, i.class_id, c.project_id FROM images i JOIN classes c ON c.id=i.class_id WHERE i.id=?", (iid,))
-    if not r: raise HTTPException(404, "Image not found")
-    ds.image_path(r["project_id"], r["class_id"], r["filename"]).unlink(missing_ok=True); db.ex("DELETE FROM images WHERE id=?", (iid,)); return {"ok": True}
+    r = db.q1("SELECT i.filename, i.spectrogram_file, i.class_id, c.project_id FROM images i JOIN classes c ON c.id=i.class_id WHERE i.id=?", (iid,))
+    if not r: raise HTTPException(404, "Sample not found")
+    ds.image_path(r["project_id"], r["class_id"], r["filename"]).unlink(missing_ok=True)
+    if r.get("spectrogram_file"):
+        ds.image_path(r["project_id"], r["class_id"], r["spectrogram_file"]).unlink(missing_ok=True)
+    db.ex("DELETE FROM images WHERE id=?", (iid,)); return {"ok": True}
 
 @app.get("/api/projects/{pid}/dataset-health")
 def dataset_health(pid: int): need_project(pid); return health.analyze(pid)
@@ -151,7 +211,7 @@ def _decode(data):
     except Exception: raise HTTPException(400, "Could not read image")
 
 def ds_load(data):
-    import numpy as np; from PIL import Image
+    from PIL import Image
     from .config import IMG_SIZE
     return np.asarray(Image.open(io.BytesIO(data)).convert("RGB").resize((IMG_SIZE, IMG_SIZE)), dtype=np.float32)
 
@@ -159,6 +219,28 @@ def ds_load(data):
 async def predict(pid: int, file: UploadFile = File(...), version: int | None = Form(None)):
     need_project(pid); arr = _decode(await file.read())
     try: return ml.predict(pid, arr, version)
+    except FileNotFoundError as e: raise HTTPException(404, str(e))
+    except RuntimeError as e: raise HTTPException(503, str(e))
+
+@app.post("/api/projects/{pid}/predict-audio")
+async def predict_audio(pid: int, file: UploadFile = File(...), version: int | None = Form(None)):
+    need_project(pid)
+    data = await file.read()
+    try:
+        meta = au.validate_audio(data, file.filename or "recording.wav")
+        spec_rgb = au.compute_spectrogram_rgb(meta["samples"])
+        res = ml.predict(pid, spec_rgb, version)
+        # Encode spectrogram preview as base64 PNG for instant UI display
+        import base64
+        from PIL import Image
+        buf = io.BytesIO()
+        Image.fromarray(spec_rgb.astype(np.uint8)).save(buf, format="PNG")
+        res["spectrogram_b64"] = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+        res["waveform"] = au.waveform_envelope(meta["samples"], 80)
+        res["duration"] = meta["duration"]
+        res["sample_rate"] = meta["sample_rate"]
+        return res
+    except ValueError as e: raise HTTPException(400, str(e))
     except FileNotFoundError as e: raise HTTPException(404, str(e))
     except RuntimeError as e: raise HTTPException(503, str(e))
 
@@ -224,8 +306,9 @@ def report(pid: int):
     best = max(vs, key=lambda v: v["accuracy"]) if vs else None
     tr = db.q1("SELECT * FROM training_runs WHERE project_id=? ORDER BY id DESC LIMIT 1", (pid,))
     e = lambda s: __import__("html").escape(str(s))
+    unit = "audio clips" if p.get("project_type") == "audio" else "images"
     out = [f"<html><head><meta charset='utf-8'><title>{e(p['name'])} report</title><style>body{{font-family:Segoe UI,Arial;max-width:900px;margin:30px auto}}table{{border-collapse:collapse}}td,th{{border:1px solid #999;padding:4px 8px}}h2{{border-bottom:2px solid #444}}@media print{{button{{display:none}}}}</style></head><body><button onclick='print()'>Print</button>",
-           f"<h1>Smart ML Studio — {e(p['name'])}</h1><p>{e(p['description'])}</p><h2>Dataset</h2><p>{h['total_images']} images, {h['classes']} classes: {e(h['per_class'])}</p><h2>Dataset health</h2><p>Score {h['score']}/100</p><ul>{''.join(f'<li>{e(r)}</li>' for r in h['recommendations'])}</ul>"]
+           f"<h1>Smart ML Studio — {e(p['name'])} ({e(p.get('project_type','image').upper())})</h1><p>{e(p['description'])}</p><h2>Dataset</h2><p>{h['total_images']} {unit}, {h['classes']} classes: {e(h['per_class'])}</p><h2>Dataset health</h2><p>Score {h['score']}/100</p><ul>{''.join(f'<li>{e(r)}</li>' for r in h['recommendations'])}</ul>"]
     if tr: out.append(f"<h2>Latest training run</h2><pre>{e(tr['config_json'])}</pre><p>Status: {e(tr['status'])}, epochs run: {tr['current_epoch']}</p>")
     if best:
         ev = best["evaluation"]; cm = ev.get("confusion_matrix", []); names = ev.get("classes", [])
