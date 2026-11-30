@@ -1,9 +1,48 @@
-import cv2, numpy as np
+import json, cv2, numpy as np
 from .dataset import class_images
 from .storage import class_dir
 
 def _dhash(g):
     s = cv2.resize(g, (9, 8)); return (s[:, 1:] > s[:, :-1]).flatten()
+
+def _analyze_pose(pid, classes, per, total):
+    res = {"total_images": total, "total_samples": total, "media_type": "pose", "per_class": per, "classes": len(classes),
+           "invalid": [], "small": [], "blurry": [], "dark": [], "bright": [], "duplicates": []}
+    if total == 0:
+        res.update(score=0, recommendations=["Pose dataset is empty. Add at least 2 classes (e.g. Standing, Sitting) with 15+ captured poses each."], balance=None, avg_file_kb=0, avg_width=33, avg_height=109, avg_visibility=0)
+        return res
+    vis_list, sz = [], []
+    for c in classes:
+        for i in c["images"]:
+            p = class_dir(pid, c["id"]) / i["filename"]; tag = f"{c['name']}/{i['filename']}"
+            if not p.exists():
+                res["invalid"].append(tag); continue
+            sz.append(i["size_bytes"] or 0)
+            try:
+                lms = json.loads(i.get("landmarks_json") or "[]")
+                if lms:
+                    vis_list.append(float(np.mean([float(x.get("visibility", 1.0)) for x in lms])))
+            except Exception:
+                res["invalid"].append(tag)
+    counts = list(per.values()); bal = min(counts) / max(counts) if max(counts) else 0
+    avg_vis = round(float(np.mean(vis_list)), 3) if vis_list else 0.95
+    res.update(balance=round(bal, 3), avg_file_kb=round(np.mean(sz) / 1024, 1) if sz else 0,
+               avg_width=33, avg_height=109, avg_visibility=avg_vis)
+    rec = []; score = 100.0
+    if len(classes) < 2:
+        score -= 40; rec.append("Add at least a second pose class; classification needs 2+ classes.")
+    if min(counts) < 15:
+        score -= 20; rec.append(f"Smallest class has {min(counts)} poses; capture 15–30+ samples per pose for reliable generalization.")
+    if bal < 0.6:
+        score -= 15 * (1 - bal); rec.append(f"Pose classes are imbalanced (ratio {bal:.2f}); record more samples for the smallest class.")
+    if avg_vis < 0.65:
+        score -= 15; rec.append(f"Average landmark visibility is low ({avg_vis:.2f}); ensure good lighting and full upper-body framing.")
+    if res["invalid"]:
+        score -= 30; rec.append(f"{len(res['invalid'])} pose sample(s) unreadable or missing.")
+    res["score"] = int(max(0, min(100, round(score))))
+    res["recommendations"] = rec or ["Pose dataset looks healthy and ready for keypoint training."]
+    res["grade"] = "Good" if res["score"] >= 80 else "Fair" if res["score"] >= 60 else "Poor"
+    return res
 
 def _analyze_audio(pid, classes, per, total):
     res = {"total_images": total, "total_samples": total, "media_type": "audio", "per_class": per, "classes": len(classes),
@@ -43,8 +82,9 @@ def analyze(pid):
     classes = class_images(pid)
     per = {c["name"]: len(c["images"]) for c in classes}
     total = sum(per.values())
-    has_audio = any(i.get("media_type") == "audio" for c in classes for i in c["images"])
-    if has_audio:
+    if any(i.get("media_type") == "pose" for c in classes for i in c["images"]):
+        return _analyze_pose(pid, classes, per, total)
+    if any(i.get("media_type") == "audio" for c in classes for i in c["images"]):
         return _analyze_audio(pid, classes, per, total)
 
     res = {"total_images": total, "media_type": "image", "per_class": per, "classes": len(classes), "invalid": [], "small": [], "blurry": [], "dark": [], "bright": [], "duplicates": []}
