@@ -5,11 +5,49 @@ from .storage import class_dir
 def _dhash(g):
     s = cv2.resize(g, (9, 8)); return (s[:, 1:] > s[:, :-1]).flatten()
 
+def _analyze_audio(pid, classes, per, total):
+    res = {"total_images": total, "total_samples": total, "media_type": "audio", "per_class": per, "classes": len(classes),
+           "invalid": [], "small": [], "blurry": [], "dark": [], "bright": [], "duplicates": []}
+    if total == 0:
+        res.update(score=0, recommendations=["Audio dataset is empty. Add at least 2 classes with 10+ audio clips each."], balance=None, avg_file_kb=0, avg_width=0, avg_height=0, avg_duration=0)
+        return res
+    durations, sz, srs = [], [], []
+    for c in classes:
+        for i in c["images"]:
+            p = class_dir(pid, c["id"]) / i["filename"]; tag = f"{c['name']}/{i['filename']}"
+            if not p.exists():
+                res["invalid"].append(tag); continue
+            sz.append(i["size_bytes"] or 0)
+            if i.get("duration_sec"): durations.append(float(i["duration_sec"]))
+            if i.get("sample_rate"): srs.append(int(i["sample_rate"]))
+    counts = list(per.values()); bal = min(counts) / max(counts) if max(counts) else 0
+    avg_dur = round(float(np.mean(durations)), 2) if durations else 0
+    avg_sr = int(np.mean(srs)) if srs else 16000
+    res.update(balance=round(bal, 3), avg_file_kb=round(np.mean(sz) / 1024, 1) if sz else 0,
+               avg_width=avg_sr, avg_height=avg_dur, avg_duration=avg_dur, avg_sample_rate=avg_sr)
+    rec = []; score = 100.0
+    if len(classes) < 2:
+        score -= 40; rec.append("Add at least a second class; classification needs 2+ classes.")
+    if min(counts) < 10:
+        score -= 20; rec.append(f"Smallest class has {min(counts)} audio clips; aim for 10–20+ recordings per class.")
+    if bal < 0.6:
+        score -= 15 * (1 - bal); rec.append(f"Classes are imbalanced (ratio {bal:.2f}); record or upload more clips for the smallest class.")
+    if res["invalid"]:
+        score -= 30; rec.append(f"{len(res['invalid'])} audio file(s) missing or unreadable.")
+    res["score"] = int(max(0, min(100, round(score))))
+    res["recommendations"] = rec or ["Audio dataset looks healthy and ready for spectrogram training."]
+    res["grade"] = "Good" if res["score"] >= 80 else "Fair" if res["score"] >= 60 else "Poor"
+    return res
+
 def analyze(pid):
     classes = class_images(pid)
     per = {c["name"]: len(c["images"]) for c in classes}
     total = sum(per.values())
-    res = {"total_images": total, "per_class": per, "classes": len(classes), "invalid": [], "small": [], "blurry": [], "dark": [], "bright": [], "duplicates": []}
+    has_audio = any(i.get("media_type") == "audio" for c in classes for i in c["images"])
+    if has_audio:
+        return _analyze_audio(pid, classes, per, total)
+
+    res = {"total_images": total, "media_type": "image", "per_class": per, "classes": len(classes), "invalid": [], "small": [], "blurry": [], "dark": [], "bright": [], "duplicates": []}
     if total == 0: res.update(score=0, recommendations=["Dataset is empty. Add at least 2 classes with 20+ images each."], balance=None, avg_file_kb=0, avg_width=0, avg_height=0); return res
     hashes, w, h, sz = [], [], [], []
     for c in classes:
