@@ -5,7 +5,7 @@ from .config import DB_PATH, STORAGE
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS projects(id INTEGER PRIMARY KEY, name TEXT NOT NULL, description TEXT DEFAULT '', project_type TEXT DEFAULT 'image', created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS classes(id INTEGER PRIMARY KEY, project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE, name TEXT NOT NULL, UNIQUE(project_id,name));
-CREATE TABLE IF NOT EXISTS images(id INTEGER PRIMARY KEY, class_id INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE, filename TEXT NOT NULL, width INT, height INT, size_bytes INT, media_type TEXT DEFAULT 'image', duration_sec REAL, sample_rate INT, spectrogram_file TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS images(id INTEGER PRIMARY KEY, class_id INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE, filename TEXT NOT NULL, width INT, height INT, size_bytes INT, media_type TEXT DEFAULT 'image', duration_sec REAL, sample_rate INT, spectrogram_file TEXT, landmarks_json TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS datasets(id INTEGER PRIMARY KEY, project_id INT NOT NULL, train_count INT, val_count INT, test_count INT, split_json TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS training_runs(id INTEGER PRIMARY KEY, project_id INT NOT NULL REFERENCES projects(id) ON DELETE CASCADE, status TEXT DEFAULT 'queued', config_json TEXT, total_epochs INT, current_epoch INT DEFAULT 0, error TEXT, overfitting_json TEXT, started_at TEXT DEFAULT CURRENT_TIMESTAMP, finished_at TEXT, elapsed REAL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS metrics(id INTEGER PRIMARY KEY, run_id INT NOT NULL REFERENCES training_runs(id) ON DELETE CASCADE, epoch INT, acc REAL, val_acc REAL, loss REAL, val_loss REAL);
@@ -25,6 +25,7 @@ def _migrate(c):
         ("duration_sec", "REAL"),
         ("sample_rate", "INT"),
         ("spectrogram_file", "TEXT"),
+        ("landmarks_json", "TEXT"),
     ):
         if col not in img_cols:
             c.execute(f"ALTER TABLE images ADD COLUMN {col} {ddl}")
