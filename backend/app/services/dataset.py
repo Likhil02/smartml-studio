@@ -6,6 +6,8 @@ from ..config import ALLOWED_EXT, MAX_FILE_MB, MIN_RES, IMG_SIZE
 from .storage import safe_name, class_dir, project_dir
 from .. import db
 
+AUDIO_EXTS = {".wav", ".mp3", ".ogg", ".webm"}
+
 def save_image(pid, cid, filename, data: bytes):
     ext = Path(filename or "").suffix.lower()
     if ext not in ALLOWED_EXT: raise ValueError(f"'{safe_name(filename)}': unsupported type '{ext}'. Allowed: {sorted(ALLOWED_EXT)}")
@@ -17,12 +19,16 @@ def save_image(pid, cid, filename, data: bytes):
     if min(w, h) < MIN_RES: raise ValueError(f"'{safe_name(filename)}': resolution {w}x{h} below minimum {MIN_RES}px")
     stored = f"{uuid.uuid4().hex[:8]}_{safe_name(filename)}"
     (class_dir(pid, cid) / stored).write_bytes(data)
-    return db.ex("INSERT INTO images(class_id,filename,width,height,size_bytes) VALUES(?,?,?,?,?)", (cid, stored, w, h, len(data)))
+    return db.ex("INSERT INTO images(class_id,filename,width,height,size_bytes,media_type) VALUES(?,?,?,?,?,'image')", (cid, stored, w, h, len(data)))
 
 def image_path(pid, cid, filename): return class_dir(pid, cid) / safe_name(filename)
 
 def load_array(path, size=IMG_SIZE):
-    im = Image.open(path).convert("RGB").resize((size, size))
+    p = Path(path)
+    if p.suffix.lower() in AUDIO_EXTS:
+        from .audio import load_audio_array
+        return load_audio_array(p, size)
+    im = Image.open(p).convert("RGB").resize((size, size))
     return np.asarray(im, dtype=np.float32)
 
 def class_images(pid):
@@ -37,7 +43,7 @@ def split_dataset(pid, train=0.7, seed=42):
     if len(classes) < 2: raise ValueError("At least 2 classes are required")
     rng = random.Random(seed); sp = {"train": [], "val": [], "test": []}
     for idx, c in enumerate(classes):
-        if len(c["images"]) < 5: raise ValueError(f"Class '{c['name']}' has {len(c['images'])} images; need at least 5")
+        if len(c["images"]) < 5: raise ValueError(f"Class '{c['name']}' has {len(c['images'])} samples; need at least 5")
         items = [(str(class_dir(pid, c["id"]) / i["filename"]), idx) for i in c["images"]]
         rng.shuffle(items); n = len(items)
         nv = nt = max(1, round(n * val))
