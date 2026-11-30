@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, Field
 from . import db
 from .config import STORAGE, SAMPLE_DIR, DEMO_MODE, MAX_DEMO_IMAGES, cors_origins, public_config
-from .services import dataset as ds, health, ml, excel_analyzer as xa, audio as au
+from .services import dataset as ds, health, ml, excel_analyzer as xa, audio as au, pose as po
 from .services.storage import safe_name, project_dir, class_dir, remove_tree, inside
 
 app = FastAPI(title="Smart ML Studio")
@@ -37,6 +37,14 @@ class ClassIn(BaseModel):
 class TrainIn(BaseModel):
     epochs: int = 5; batch_size: int = 16; learning_rate: float = 0.001; augmentation: bool = True
     early_stopping: bool = True; patience: int = 3; seed: int = 42; train_ratio: float = 0.7
+
+class PoseSampleIn(BaseModel):
+    samples: list[list[dict]]
+    label_hint: str = "pose"
+
+class PosePredictIn(BaseModel):
+    landmarks: list[dict]
+    version: int | None = None
 
 @app.get("/api/projects")
 def list_projects():
@@ -110,12 +118,33 @@ async def upload_audio(cid: int, files: list[UploadFile] = File(...)):
             errors.append(str(e))
     return {"saved": saved, "errors": errors}
 
+@app.post("/api/classes/{cid}/poses")
+def upload_poses(cid: int, b: PoseSampleIn):
+    c = db.q1("SELECT * FROM classes WHERE id=?", (cid,))
+    if not c: raise HTTPException(404, "Class not found")
+    saved, errors = 0, []
+    room = None
+    if DEMO_MODE:
+        room = MAX_DEMO_IMAGES - db.q1("SELECT COUNT(*) n FROM images i JOIN classes c ON c.id=i.class_id WHERE c.project_id=?", (c["project_id"],))["n"]
+    for lms in b.samples:
+        if room is not None and room <= 0:
+            errors.append(f"Demo limit reached ({MAX_DEMO_IMAGES} samples per project)"); break
+        try:
+            po.save_pose_sample(c["project_id"], cid, lms, b.label_hint)
+            saved += 1
+            room = None if room is None else room - 1
+        except ValueError as e:
+            errors.append(str(e))
+    return {"saved": saved, "errors": errors}
+
 @app.post("/api/projects/{pid}/load-sample")
 def load_sample(pid: int):
-    """Copy bundled synthetic image dataset or generate synthetic tone dataset for audio projects."""
+    """Load bundled/synthetic dataset for Image, Audio, or Pose projects."""
     p = need_project(pid)
     if p.get("project_type") == "audio":
         return _load_sample_audio(pid)
+    if p.get("project_type") == "pose":
+        return _load_sample_pose(pid)
     if not SAMPLE_DIR.exists(): raise HTTPException(404, "Bundled sample dataset not found")
     saved = 0; names = []
     for d in sorted(x for x in SAMPLE_DIR.iterdir() if x.is_dir()):
@@ -144,6 +173,20 @@ def _load_sample_audio(pid: int):
             au.save_audio(pid, cid, f"{cname}_{k:02d}.wav", buf.getvalue())
             saved += 1
     return {"saved": saved, "classes": list(tones.keys())}
+
+def _load_sample_pose(pid: int):
+    rng = random.Random(42)
+    pose_classes = ["standing", "hands_up", "sitting"]
+    saved = 0
+    for cname in pose_classes:
+        row = db.q1("SELECT id FROM classes WHERE project_id=? AND name=?", (pid, cname))
+        cid = row["id"] if row else db.ex("INSERT INTO classes(project_id,name) VALUES(?,?)", (pid, cname))
+        if db.q1("SELECT 1 x FROM images WHERE class_id=? LIMIT 1", (cid,)): continue
+        for _ in range(15):
+            lms = po.synthetic_landmarks(cname, rng)
+            po.save_pose_sample(pid, cid, lms, cname)
+            saved += 1
+    return {"saved": saved, "classes": pose_classes}
 
 @app.get("/api/images/{iid}/file")
 def image_file(iid: int):
@@ -230,7 +273,6 @@ async def predict_audio(pid: int, file: UploadFile = File(...), version: int | N
         meta = au.validate_audio(data, file.filename or "recording.wav")
         spec_rgb = au.compute_spectrogram_rgb(meta["samples"])
         res = ml.predict(pid, spec_rgb, version)
-        # Encode spectrogram preview as base64 PNG for instant UI display
         import base64
         from PIL import Image
         buf = io.BytesIO()
@@ -240,6 +282,16 @@ async def predict_audio(pid: int, file: UploadFile = File(...), version: int | N
         res["duration"] = meta["duration"]
         res["sample_rate"] = meta["sample_rate"]
         return res
+    except ValueError as e: raise HTTPException(400, str(e))
+    except FileNotFoundError as e: raise HTTPException(404, str(e))
+    except RuntimeError as e: raise HTTPException(503, str(e))
+
+@app.post("/api/projects/{pid}/predict-pose")
+def predict_pose(pid: int, b: PosePredictIn):
+    need_project(pid)
+    try:
+        feats = po.extract_pose_features(b.landmarks)
+        return ml.predict(pid, feats, b.version)
     except ValueError as e: raise HTTPException(400, str(e))
     except FileNotFoundError as e: raise HTTPException(404, str(e))
     except RuntimeError as e: raise HTTPException(503, str(e))
@@ -306,9 +358,10 @@ def report(pid: int):
     best = max(vs, key=lambda v: v["accuracy"]) if vs else None
     tr = db.q1("SELECT * FROM training_runs WHERE project_id=? ORDER BY id DESC LIMIT 1", (pid,))
     e = lambda s: __import__("html").escape(str(s))
-    unit = "audio clips" if p.get("project_type") == "audio" else "images"
+    ptype = p.get("project_type", "image")
+    unit = "audio clips" if ptype == "audio" else "pose samples" if ptype == "pose" else "images"
     out = [f"<html><head><meta charset='utf-8'><title>{e(p['name'])} report</title><style>body{{font-family:Segoe UI,Arial;max-width:900px;margin:30px auto}}table{{border-collapse:collapse}}td,th{{border:1px solid #999;padding:4px 8px}}h2{{border-bottom:2px solid #444}}@media print{{button{{display:none}}}}</style></head><body><button onclick='print()'>Print</button>",
-           f"<h1>Smart ML Studio — {e(p['name'])} ({e(p.get('project_type','image').upper())})</h1><p>{e(p['description'])}</p><h2>Dataset</h2><p>{h['total_images']} {unit}, {h['classes']} classes: {e(h['per_class'])}</p><h2>Dataset health</h2><p>Score {h['score']}/100</p><ul>{''.join(f'<li>{e(r)}</li>' for r in h['recommendations'])}</ul>"]
+           f"<h1>Smart ML Studio — {e(p['name'])} ({e(ptype.upper())})</h1><p>{e(p['description'])}</p><h2>Dataset</h2><p>{h['total_images']} {unit}, {h['classes']} classes: {e(h['per_class'])}</p><h2>Dataset health</h2><p>Score {h['score']}/100</p><ul>{''.join(f'<li>{e(r)}</li>' for r in h['recommendations'])}</ul>"]
     if tr: out.append(f"<h2>Latest training run</h2><pre>{e(tr['config_json'])}</pre><p>Status: {e(tr['status'])}, epochs run: {tr['current_epoch']}</p>")
     if best:
         ev = best["evaluation"]; cm = ev.get("confusion_matrix", []); names = ev.get("classes", [])
