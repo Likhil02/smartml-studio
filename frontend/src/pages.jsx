@@ -6,55 +6,83 @@ import { AudioDatasetManager, LiveAudioPredict } from "./AudioComponents";
 import { PoseDatasetManager, LivePosePredict } from "./PoseComponents";
 
 const TYPE_BADGE = { image: ["Image", "indigo"], audio: ["Audio", "emerald"], pose: ["Pose", "amber"] };
+const BAR_COLORS = ["#e8710a", "#1a73e8", "#1e8e3e", "#9334e6", "#d93025"];
 
 const PROJECT_TEMPLATES = [
   {
     type: "image",
     title: "Image Project",
-    subtitle: "Teach a model to classify images from files or your webcam.",
-    accent: "from-blue-500 to-indigo-600",
+    subtitle: "Teach based on images, from files or your webcam.",
     pillBg: "bg-blue-50 text-blue-700 border-blue-200",
-    defaultName: "Image Classifier",
+    defaultName: "Image Project",
     icon: (
-      <svg viewBox="0 0 64 64" className="w-14 h-14">
-        <rect x="8" y="14" width="48" height="36" rx="8" fill="#e8f0fe" stroke="#1a73e8" strokeWidth="2.5" />
-        <circle cx="24" cy="27" r="4.5" fill="#1a73e8" />
-        <path d="M14 44 L27 32 L36 40 L43 34 L50 44 Z" fill="#4285f4" />
+      <svg viewBox="0 0 80 64" className="w-20 h-16">
+        <rect x="6" y="8" width="68" height="48" rx="10" fill="#e8f0fe" stroke="#1a73e8" strokeWidth="2.5" />
+        <circle cx="26" cy="24" r="5" fill="#1a73e8" />
+        <path d="M14 48 L30 33 L42 43 L52 35 L66 48 Z" fill="#4285f4" />
       </svg>
     ),
   },
   {
     type: "audio",
     title: "Audio Project",
-    subtitle: "Teach a model to classify sounds using your mic or WAV/MP3 clips.",
-    accent: "from-emerald-500 to-teal-600",
+    subtitle: "Teach based on one-second-long sounds, from files or your microphone.",
     pillBg: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    defaultName: "Sound Classifier",
+    defaultName: "Audio Project",
     icon: (
-      <svg viewBox="0 0 64 64" className="w-14 h-14">
-        <rect x="8" y="14" width="48" height="36" rx="8" fill="#e6f4ea" stroke="#1e8e3e" strokeWidth="2.5" />
-        <rect x="18" y="28" width="4" height="10" rx="2" fill="#1e8e3e" />
-        <rect x="25" y="22" width="4" height="22" rx="2" fill="#34a853" />
-        <rect x="32" y="19" width="4" height="28" rx="2" fill="#1e8e3e" />
-        <rect x="39" y="24" width="4" height="18" rx="2" fill="#34a853" />
-        <rect x="46" y="29" width="4" height="8" rx="2" fill="#1e8e3e" />
+      <svg viewBox="0 0 80 64" className="w-20 h-16">
+        <rect x="6" y="8" width="68" height="48" rx="10" fill="#e6f4ea" stroke="#1e8e3e" strokeWidth="2.5" />
+        <rect x="20" y="27" width="5" height="12" rx="2.5" fill="#1e8e3e" />
+        <rect x="29" y="19" width="5" height="28" rx="2.5" fill="#34a853" />
+        <rect x="38" y="15" width="5" height="36" rx="2.5" fill="#1e8e3e" />
+        <rect x="47" y="21" width="5" height="24" rx="2.5" fill="#34a853" />
+        <rect x="56" y="28" width="5" height="10" rx="2.5" fill="#1e8e3e" />
       </svg>
     ),
   },
   {
     type: "pose",
     title: "Pose Project",
-    subtitle: "Teach a model to recognize 33-point body poses from your webcam.",
-    accent: "from-amber-500 to-orange-600",
+    subtitle: "Teach based on 33-point body poses, from your webcam.",
     pillBg: "bg-amber-50 text-amber-800 border-amber-200",
-    defaultName: "Pose Classifier",
+    defaultName: "Pose Project",
     icon: (
-      <svg viewBox="0 0 64 64" className="w-14 h-14">
-        <rect x="8" y="14" width="48" height="36" rx="8" fill="#fef7e0" stroke="#f9ab00" strokeWidth="2.5" />
-        <circle cx="32" cy="22" r="4" fill="#e37400" />
-        <path d="M20 26 L32 30 L44 26 M32 30 L32 39 M32 39 L24 47 M32 39 L40 47" stroke="#e37400" strokeWidth="3" strokeLinecap="round" fill="none" />
+      <svg viewBox="0 0 80 64" className="w-20 h-16">
+        <rect x="6" y="8" width="68" height="48" rx="10" fill="#fef7e0" stroke="#f9ab00" strokeWidth="2.5" />
+        <circle cx="40" cy="19" r="4.5" fill="#e37400" />
+        <path d="M25 25 L40 30 L55 25 M40 30 L40 41 M40 41 L30 51 M40 41 L50 51" stroke="#e37400" strokeWidth="3.5" strokeLinecap="round" fill="none" />
       </svg>
     ),
+  },
+];
+
+const HERO_DEMOS = [
+  {
+    label: "Image: Thumbs Up",
+    badge: "Webcam Input",
+    bars: [
+      { name: "Thumbs Up", val: 96, color: "#e8710a" },
+      { name: "Neutral", val: 3, color: "#1a73e8" },
+      { name: "Wave", val: 1, color: "#1e8e3e" },
+    ],
+  },
+  {
+    label: "Audio: Clap Sound",
+    badge: "Mic Spectrogram",
+    bars: [
+      { name: "Clap", val: 94, color: "#1e8e3e" },
+      { name: "Background", val: 4, color: "#1a73e8" },
+      { name: "Whistle", val: 2, color: "#e8710a" },
+    ],
+  },
+  {
+    label: "Pose: Hands Up",
+    badge: "33 Body Landmarks",
+    bars: [
+      { name: "Hands Up", val: 98, color: "#1a73e8" },
+      { name: "Standing", val: 2, color: "#e8710a" },
+      { name: "Sitting", val: 0, color: "#1e8e3e" },
+    ],
   },
 ];
 
@@ -62,7 +90,9 @@ export function Dashboard({ open, toast }) {
   const { data, error, loading, reload } = useLoad(api.projects, []);
   const [m, setM] = useState(false);
   const [creatingType, setCreatingType] = useState(null);
+  const [demoIdx, setDemoIdx] = useState(0);
   const [f, setF] = useState({ name: "", description: "", project_type: "image" });
+  const newProjRef = useRef();
 
   const quickCreate = async (tpl) => {
     if (creatingType) return;
@@ -70,11 +100,11 @@ export function Dashboard({ open, toast }) {
     try {
       const num = (data?.length || 0) + 1;
       const p = await api.createProject({
-        name: `${tpl.defaultName} #${num}`,
+        name: `${tpl.defaultName} ${num}`,
         description: tpl.subtitle,
         project_type: tpl.type,
       });
-      toast(`${tpl.title} ready`);
+      toast(`${tpl.title} opened`);
       open(p.id);
     } catch (e) {
       toast(e.message, true);
@@ -106,62 +136,134 @@ export function Dashboard({ open, toast }) {
     }
   };
 
+  const activeDemo = HERO_DEMOS[demoIdx];
+
   return (
-    <div className="max-w-6xl mx-auto space-y-8 pb-8">
-      {/* Teachable Machine Style Hero Section */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-sm">
-        <div className="grid lg:grid-cols-12 gap-6 items-center">
-          <div className="lg:col-span-7 space-y-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold">
-              <span className="w-2 h-2 rounded-full bg-blue-600 animate-pulse" />
-              No-Code Machine Learning Studio
-            </div>
-            <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-slate-900 leading-tight">
-              Train a computer to recognize your own <span className="text-[#1a73e8]">images, sounds, &amp; poses.</span>
+    <div className="space-y-12 pb-12">
+      {/* Google Teachable Machine Hero Banner */}
+      <section className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-10 shadow-sm">
+        <div className="grid lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-7 space-y-5">
+            <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-[#1a73e8] leading-[1.12]">
+              Teachable Machine
+              <span className="block text-slate-900 text-2xl sm:text-3xl font-semibold mt-2">
+                Train a computer to recognize your own images, sounds, &amp; poses.
+              </span>
             </h1>
-            <p className="text-slate-600 text-sm md:text-base max-w-2xl">
-              A fast, visual way to build machine learning models with dataset quality analysis, live hyperparameter tuning, evaluation metrics, and model versioning — no coding required.
+            <p className="text-slate-600 text-base sm:text-lg leading-relaxed max-w-2xl">
+              A fast, easy way to create machine learning models for your sites, apps, and more — no expertise or coding required.
             </p>
-            <div className="pt-2 flex flex-wrap gap-3">
-              <button className="btn px-5 py-2.5 text-sm shadow-sm" onClick={() => quickCreate(PROJECT_TEMPLATES[0])}>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => newProjRef.current?.scrollIntoView({ behavior: "smooth" })}
+                className="btn px-7 py-3.5 text-base rounded-xl shadow-sm"
+              >
                 Get Started
               </button>
-              <button className="btn2 px-4 py-2.5 text-sm" onClick={() => setM(true)}>
-                + Custom Project
+              <button
+                type="button"
+                onClick={() => setM(true)}
+                className="btn2 px-5 py-3.5 text-sm rounded-xl"
+              >
+                + Custom Named Project
               </button>
             </div>
           </div>
 
-          {/* 1 - 2 - 3 Teachable Machine Visual Steps */}
-          <div className="lg:col-span-5 grid grid-cols-3 gap-3">
-            {[
-              { step: "1", title: "Gather", desc: "Capture webcam, mic, pose, or upload files into classes.", color: "bg-blue-50 text-blue-700 border-blue-100" },
-              { step: "2", title: "Train", desc: "Train MobileNetV2 or Pose MLP in seconds with live curves.", color: "bg-emerald-50 text-emerald-700 border-emerald-100" },
-              { step: "3", title: "Export", desc: "Test live predictions, inspect confusion matrix & export .keras.", color: "bg-amber-50 text-amber-800 border-amber-100" },
-            ].map((s) => (
-              <div key={s.step} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 flex flex-col justify-between">
-                <div className={`w-7 h-7 rounded-full border flex items-center justify-center text-xs font-bold mb-2 ${s.color}`}>
-                  {s.step}
-                </div>
-                <div>
-                  <div className="font-semibold text-sm text-slate-900">{s.title}</div>
-                  <p className="text-[11px] text-slate-500 mt-1 leading-snug">{s.desc}</p>
-                </div>
+          {/* Interactive Teachable Machine Preview Widget */}
+          <div className="lg:col-span-5">
+            <div className="bg-[#f8f9fa] border border-slate-200 rounded-2xl p-5 space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Interactive Preview</span>
+                <Badge color="indigo">{activeDemo.badge}</Badge>
               </div>
-            ))}
-          </div>
-        </div>
-      </div>
 
-      {/* Start a New Project — 3 Big Teachable Machine Cards */}
-      <div>
-        <div className="flex items-center justify-between mb-3">
-          <div>
-            <h2 className="text-lg font-semibold text-slate-900">New Project</h2>
-            <p className="text-xs text-slate-500">Click any card below to launch the interactive studio immediately</p>
+              <div className="flex gap-1.5 bg-white p-1 rounded-xl border border-slate-200">
+                {HERO_DEMOS.map((d, idx) => (
+                  <button
+                    key={d.label}
+                    type="button"
+                    onClick={() => setDemoIdx(idx)}
+                    className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold transition-all ${
+                      demoIdx === idx ? "bg-[#1a73e8] text-white shadow-sm" : "text-slate-600 hover:bg-slate-100"
+                    }`}
+                  >
+                    {d.label.split(":")[0]}
+                  </button>
+                ))}
+              </div>
+
+              <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3 shadow-xs">
+                <div className="flex items-center justify-between text-xs text-slate-500">
+                  <span>Input: <b className="text-slate-800">{activeDemo.label}</b></span>
+                  <span className="text-emerald-600 font-semibold">● Live Output</span>
+                </div>
+                {activeDemo.bars.map((b) => (
+                  <div key={b.name} className="space-y-1">
+                    <div className="flex justify-between text-xs font-semibold">
+                      <span className="text-slate-800">{b.name}</span>
+                      <span style={{ color: b.color }}>{b.val}%</span>
+                    </div>
+                    <div className="h-3.5 bg-slate-100 rounded-full overflow-hidden">
+                      <div
+                        className="h-3.5 rounded-full transition-all duration-500"
+                        style={{ width: `${b.val}%`, backgroundColor: b.color }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
-        <div className="grid md:grid-cols-3 gap-5">
+      </section>
+
+      {/* How do I use it? — 3 Steps */}
+      <section className="space-y-4">
+        <div className="text-center max-w-2xl mx-auto">
+          <h2 className="text-2xl font-bold text-slate-900">How do I use it?</h2>
+          <p className="text-sm text-slate-500 mt-1">Three simple steps from raw data to a working TensorFlow/Keras model</p>
+        </div>
+        <div className="grid md:grid-cols-3 gap-6">
+          {[
+            {
+              num: "1",
+              title: "Gather",
+              desc: "Gather and group your examples into classes, or categories, that you want the computer to learn.",
+              accent: "bg-blue-100 text-[#1a73e8]",
+            },
+            {
+              num: "2",
+              title: "Train",
+              desc: "Train your model, then instantly test it out to see whether it can correctly classify new examples.",
+              accent: "bg-emerald-100 text-emerald-700",
+            },
+            {
+              num: "3",
+              title: "Export",
+              desc: "Export your trained .keras model, inspect confusion matrices, or generate a full project report.",
+              accent: "bg-amber-100 text-amber-800",
+            },
+          ].map((item) => (
+            <div key={item.num} className="bg-white border border-slate-200 rounded-2xl p-6 space-y-2.5">
+              <div className={`w-9 h-9 rounded-full font-bold text-sm flex items-center justify-center ${item.accent}`}>
+                {item.num}
+              </div>
+              <h3 className="text-lg font-bold text-slate-900">{item.title}</h3>
+              <p className="text-sm text-slate-600 leading-relaxed">{item.desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* New Project Cards */}
+      <section ref={newProjRef} className="space-y-4 scroll-mt-20">
+        <div>
+          <h2 className="text-2xl font-bold text-slate-900">New Project</h2>
+          <p className="text-sm text-slate-500">Select a project type below to launch the 3-column studio immediately</p>
+        </div>
+        <div className="grid md:grid-cols-3 gap-6">
           {PROJECT_TEMPLATES.map((tpl) => (
             <button
               key={tpl.type}
@@ -171,74 +273,70 @@ export function Dashboard({ open, toast }) {
               className="tm-card p-6 text-left flex flex-col justify-between group cursor-pointer"
             >
               <div>
-                <div className="flex items-center justify-between mb-4">
+                <div className="flex items-start justify-between mb-4">
                   {tpl.icon}
-                  <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${tpl.pillBg}`}>
+                  <span className={`text-xs font-semibold px-3 py-1 rounded-full border ${tpl.pillBg}`}>
                     {creatingType === tpl.type ? "Opening…" : "Standard"}
                   </span>
                 </div>
-                <h3 className="text-lg font-semibold text-slate-900 group-hover:text-[#1a73e8] transition-colors">
+                <h3 className="text-xl font-bold text-slate-900 group-hover:text-[#1a73e8] transition-colors">
                   {tpl.title}
                 </h3>
-                <p className="text-sm text-slate-500 mt-1.5 leading-relaxed">{tpl.subtitle}</p>
+                <p className="text-sm text-slate-600 mt-2 leading-relaxed">{tpl.subtitle}</p>
               </div>
-              <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-[#1a73e8]">
-                <span>{creatingType === tpl.type ? "Creating studio…" : `Start ${tpl.title}`}</span>
+              <div className="mt-6 pt-3 border-t border-slate-100 flex items-center justify-between text-sm font-semibold text-[#1a73e8]">
+                <span>{creatingType === tpl.type ? "Creating studio…" : `Create ${tpl.title}`}</span>
                 <span className="group-hover:translate-x-1 transition-transform">→</span>
               </div>
             </button>
           ))}
         </div>
-      </div>
+      </section>
 
-      {/* Saved Projects List */}
-      <div>
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-lg font-semibold text-slate-900">Your Projects</h2>
-          {data?.length > 0 && <span className="text-xs text-slate-500">{data.length} saved</span>}
-        </div>
-        <ErrorBox error={error} />
-        {loading ? (
-          <Spinner />
-        ) : !data?.length ? (
-          <div className="bg-white border border-dashed border-slate-300 rounded-xl p-6 text-center text-sm text-slate-500">
-            No saved projects yet — click <b>Image Project</b>, <b>Audio Project</b>, or <b>Pose Project</b> above to begin.
+      {/* Existing Projects */}
+      {data?.length > 0 && (
+        <section className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl font-bold text-slate-900">Recent Projects ({data.length})</h2>
           </div>
-        ) : (
-          <div className="grid md:grid-cols-3 gap-4">
-            {data.map((p) => {
-              const [tLabel, tColor] = TYPE_BADGE[p.project_type || "image"] || ["Image", "indigo"];
-              const unit = p.project_type === "audio" ? "clips" : p.project_type === "pose" ? "poses" : "images";
-              return (
-                <div key={p.id} className="tm-card p-4 cursor-pointer flex flex-col justify-between" onClick={() => open(p.id)}>
-                  <div>
-                    <div className="flex justify-between items-start gap-2 mb-1.5">
-                      <div className="font-semibold text-slate-900">{p.name}</div>
-                      <Badge color={tColor}>{tLabel}</Badge>
+          <ErrorBox error={error} />
+          {loading ? (
+            <Spinner />
+          ) : (
+            <div className="grid md:grid-cols-3 gap-4">
+              {data.map((p) => {
+                const [tLabel, tColor] = TYPE_BADGE[p.project_type || "image"] || ["Image", "indigo"];
+                const unit = p.project_type === "audio" ? "clips" : p.project_type === "pose" ? "poses" : "images";
+                return (
+                  <div key={p.id} className="tm-card p-5 cursor-pointer flex flex-col justify-between" onClick={() => open(p.id)}>
+                    <div>
+                      <div className="flex justify-between items-start gap-2 mb-1.5">
+                        <div className="font-bold text-slate-900">{p.name}</div>
+                        <Badge color={tColor}>{tLabel}</Badge>
+                      </div>
+                      <div className="text-xs text-slate-500 mb-3 line-clamp-2">{p.description}</div>
                     </div>
-                    <div className="text-xs text-slate-500 mb-3 line-clamp-2">{p.description}</div>
-                  </div>
-                  <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-                    <div className="flex gap-1.5 flex-wrap">
-                      <Badge>{p.classes} classes</Badge>
-                      <Badge>{p.images} {unit}</Badge>
-                      <Badge color="indigo">{p.versions} models</Badge>
+                    <div className="flex items-center justify-between pt-3 border-t border-slate-100">
+                      <div className="flex gap-1.5 flex-wrap">
+                        <Badge>{p.classes} classes</Badge>
+                        <Badge>{p.images} {unit}</Badge>
+                        <Badge color="indigo">{p.versions} models</Badge>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={(e) => delProj(e, p.id, p.name)}
+                        className="text-xs text-slate-400 hover:text-red-600 px-2 py-1 rounded"
+                      >
+                        Delete
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      title="Delete project"
-                      onClick={(e) => delProj(e, p.id, p.name)}
-                      className="text-xs text-slate-400 hover:text-red-600 px-1.5 py-0.5 rounded"
-                    >
-                      Delete
-                    </button>
                   </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
 
       {m && (
         <Modal title="Create Custom Project" onClose={() => setM(false)}>
@@ -271,6 +369,186 @@ export function Dashboard({ open, toast }) {
   );
 }
 
+/* Inline Webcam Capture inside Image Class Card (Teachable Machine style) */
+function InlineClassWebcam({ cid, className, onCaptured, toast }) {
+  const [open, setOpen] = useState(false);
+  const [capturing, setCapturing] = useState(false);
+  const vidRef = useRef();
+  const streamRef = useRef();
+
+  const stop = () => {
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+    setOpen(false);
+  };
+
+  const start = async () => {
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ video: { width: 320, height: 240 } });
+      streamRef.current = s;
+      setOpen(true);
+      setTimeout(() => {
+        if (vidRef.current) {
+          vidRef.current.srcObject = s;
+          vidRef.current.play();
+        }
+      }, 50);
+    } catch (e) {
+      toast("Webcam error: " + e.message, true);
+    }
+  };
+
+  const snapBurst = async (count = 5) => {
+    if (!vidRef.current || capturing) return;
+    setCapturing(true);
+    try {
+      const files = [];
+      for (let i = 0; i < count; i++) {
+        const c = document.createElement("canvas");
+        c.width = vidRef.current.videoWidth || 320;
+        c.height = vidRef.current.videoHeight || 240;
+        c.getContext("2d").drawImage(vidRef.current, 0, 0);
+        const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.9));
+        files.push(new File([blob], `${className}_${Date.now()}_${i}.jpg`, { type: "image/jpeg" }));
+        await new Promise((r) => setTimeout(r, 110));
+      }
+      await api.upload(cid, files);
+      toast(`Captured ${files.length} webcam frames`);
+      onCaptured();
+    } catch (e) {
+      toast(e.message, true);
+    }
+    setCapturing(false);
+  };
+
+  useEffect(() => stop, []);
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={start}
+        className="flex-1 flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#1a73e8] text-xs font-semibold transition-colors"
+      >
+        <span>📷 Webcam</span>
+      </button>
+    );
+  }
+
+  return (
+    <div className="w-full bg-slate-900 rounded-xl p-2 space-y-2">
+      <video ref={vidRef} muted playsInline className="w-full rounded-lg aspect-video object-cover" />
+      <div className="flex gap-1.5">
+        <button type="button" disabled={capturing} onClick={() => snapBurst(5)} className="btn flex-1 text-xs py-1.5">
+          {capturing ? "Recording…" : "Hold / Record 5 Frames"}
+        </button>
+        <button type="button" onClick={stop} className="btn2 text-xs py-1.5 px-2.5">
+          Close
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* Inline Live Image Preview inside Right Column of 3-Column Studio */
+function InlineImagePreview({ pid, toast }) {
+  const [cam, setCam] = useState(false);
+  const [res, setRes] = useState(null);
+  const vidRef = useRef();
+  const streamRef = useRef();
+  const timerRef = useRef();
+  const busyRef = useRef(false);
+
+  const stop = () => {
+    clearInterval(timerRef.current);
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+    setCam(false);
+  };
+
+  const start = async () => {
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ video: { width: 320, height: 240 } });
+      streamRef.current = s;
+      setCam(true);
+      setTimeout(() => {
+        if (vidRef.current) {
+          vidRef.current.srcObject = s;
+          vidRef.current.play();
+        }
+      }, 50);
+      timerRef.current = setInterval(async () => {
+        if (busyRef.current || !vidRef.current || vidRef.current.readyState < 2) return;
+        busyRef.current = true;
+        try {
+          const c = document.createElement("canvas");
+          c.width = vidRef.current.videoWidth || 320;
+          c.height = vidRef.current.videoHeight || 240;
+          c.getContext("2d").drawImage(vidRef.current, 0, 0);
+          const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.85));
+          const pred = await api.predict(pid, blob);
+          setRes(pred);
+        } catch (e) {
+          toast?.(e.message, true);
+          stop();
+        }
+        busyRef.current = false;
+      }, 900);
+    } catch (e) {
+      toast?.("Camera error: " + e.message, true);
+    }
+  };
+
+  const onUpload = async (file) => {
+    if (!file) return;
+    try {
+      setRes(await api.predict(pid, file));
+    } catch (e) {
+      toast?.(e.message, true);
+    }
+  };
+
+  useEffect(() => stop, []);
+
+  const probs = res ? Object.entries(res.probabilities).map(([name, p]) => ({ name, p })).sort((a, b) => b.p - a.p) : [];
+
+  return (
+    <div className="space-y-3">
+      <div className="flex gap-2">
+        <button type="button" className="btn flex-1 text-xs" onClick={cam ? stop : start}>
+          {cam ? "Stop Live Webcam" : "Start Live Webcam"}
+        </button>
+        <label className="btn2 text-xs cursor-pointer flex items-center justify-center">
+          Test File
+          <input type="file" accept="image/*" className="hidden" onChange={(e) => onUpload(e.target.files[0])} />
+        </label>
+      </div>
+
+      {cam && <video ref={vidRef} muted playsInline className="w-full rounded-xl bg-slate-900 aspect-video object-cover" />}
+
+      {probs.length > 0 && (
+        <div className="space-y-2 pt-2 border-t border-slate-100">
+          <div className="text-xs font-semibold text-slate-500">Output Confidence</div>
+          {probs.map((x, idx) => (
+            <div key={x.name} className="space-y-1">
+              <div className="flex justify-between text-xs font-semibold">
+                <span>{x.name}</span>
+                <span>{pct(x.p)}</span>
+              </div>
+              <div className="h-3 bg-slate-100 rounded-full overflow-hidden">
+                <div
+                  className="h-3 rounded-full transition-all duration-300"
+                  style={{ width: pct(x.p), backgroundColor: BAR_COLORS[idx % BAR_COLORS.length] }}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function Overview({ pid, go, toast, back }) {
   const { data: p, error, loading, reload } = useLoad(() => api.project(pid), [pid]);
   const { data: v, reload: reloadVersions } = useLoad(() => api.versions(pid), [pid]);
@@ -293,7 +571,7 @@ export function Overview({ pid, go, toast, back }) {
     if (st && st.status !== "running") {
       setRid(null);
       if (st.status === "completed") {
-        toast("Model trained! Ready for Live Preview.");
+        toast("Model trained! Ready in Preview.");
         reloadVersions();
       }
     }
@@ -349,62 +627,58 @@ export function Overview({ pid, go, toast, back }) {
   };
 
   return (
-    <div className="space-y-4">
-      {/* Studio Top Bar */}
-      <div className="bg-white border border-slate-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-5">
+      {/* Studio Header Strip */}
+      <div className="bg-white border border-slate-200 rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-xs">
         <div className="flex items-center gap-2.5">
           <h1 className="text-lg font-bold text-slate-900">{p.name}</h1>
-          <Badge color={tColor}>{tLabel} Studio</Badge>
+          <Badge color={tColor}>{tLabel}</Badge>
           <span className="text-xs text-slate-500 hidden sm:inline">· {p.classes.length} classes · {totalSamples} samples</span>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <button className="btn2 text-xs" onClick={() => go("dataset")}>Full Dataset Editor</button>
-          <button className="btn2 text-xs" onClick={() => go("health")}>Dataset Health</button>
-          <button className="btn2 text-xs" onClick={() => go("eval")}>Evaluation</button>
-          <button className="btn2 text-xs" onClick={() => go("live")}>Full Live Preview</button>
-          <button className="btn2 text-xs text-red-600" onClick={del}>Delete</button>
+          <button
+            type="button"
+            className="btn2 text-xs"
+            onClick={() => run(async () => { const r = await api.loadSample(pid); toast(`Loaded ${r.saved} sample items (${r.classes.join(", ")})`); }, null)}
+          >
+            + Load Sample Dataset
+          </button>
+          <button type="button" className="btn2 text-xs text-red-600" onClick={del}>Delete Project</button>
         </div>
       </div>
 
-      {/* Teachable Machine 3-Column Connected Studio */}
-      <div className="grid lg:grid-cols-12 gap-5 items-start">
-        {/* COLUMN 1: GATHER (Classes) */}
-        <div className="lg:col-span-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">1. Gather Samples</span>
-            <button
-              type="button"
-              className="text-xs font-semibold text-[#1a73e8] hover:underline"
-              onClick={() => run(async () => { const r = await api.loadSample(pid); toast(`Loaded ${r.saved} sample items (${r.classes.join(", ")})`); }, null)}
-            >
-              + Load sample data
-            </button>
-          </div>
-
+      {/* 3-Column Connected Teachable Machine Canvas */}
+      <div className="grid lg:grid-cols-12 gap-6 items-start">
+        {/* COLUMN 1: CLASSES */}
+        <div className="lg:col-span-5 space-y-4">
           {ptype === "image" ? (
             <>
               {p.classes.map((c) => (
                 <div key={c.id} className="tm-card p-4" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); up(c.id, e.dataTransfer.files); }}>
                   <div className="flex justify-between items-center pb-2.5 mb-3 border-b border-slate-100">
                     <div className="flex items-center gap-2">
-                      <span className="font-semibold text-slate-900">{c.name}</span>
-                      <Badge color="indigo">{c.images.length} Samples</Badge>
+                      <span className="font-bold text-slate-900">{c.name}</span>
+                      <span className="text-xs text-slate-500">({c.images.length} Image Samples)</span>
                     </div>
-                    <div className="flex gap-1.5 text-xs">
-                      <button className="text-slate-500 hover:text-slate-900 px-1.5" onClick={() => { const n = prompt("Rename class", c.name); if (n) run(() => api.renameClass(c.id, n), "Renamed"); }}>Edit</button>
-                      <button className="text-slate-400 hover:text-red-600 px-1" onClick={() => confirm(`Delete class ${c.name}?`) && run(() => api.deleteClass(c.id), "Deleted")}>✕</button>
+                    <div className="flex gap-2 text-xs">
+                      <button className="text-slate-500 hover:text-[#1a73e8]" onClick={() => { const n = prompt("Rename class", c.name); if (n) run(() => api.renameClass(c.id, n), "Renamed"); }}>✎</button>
+                      <button className="text-slate-400 hover:text-red-600" onClick={() => confirm(`Delete class ${c.name}?`) && run(() => api.deleteClass(c.id), "Deleted")}>✕</button>
                     </div>
                   </div>
-                  <label className="flex flex-col items-center justify-center border-2 border-dashed border-blue-200 bg-blue-50/40 hover:bg-blue-50 rounded-xl p-3 text-center cursor-pointer transition-colors mb-2.5">
-                    <span className="text-xs font-semibold text-[#1a73e8]">{busy ? "Uploading…" : "Upload Images or Drag & Drop"}</span>
-                    <span className="text-[11px] text-slate-500">Add 5+ images per class</span>
-                    <input type="file" multiple accept=".jpg,.jpeg,.png,.bmp,.webp" className="hidden" onChange={(e) => { up(c.id, e.target.files); e.target.value = ""; }} />
-                  </label>
+
+                  <div className="flex gap-2 mb-3 flex-wrap">
+                    <InlineClassWebcam cid={c.id} className={c.name} onCaptured={reload} toast={toast} />
+                    <label className="flex-1 flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#1a73e8] text-xs font-semibold cursor-pointer transition-colors">
+                      <span>{busy ? "Uploading…" : "⬆ Upload"}</span>
+                      <input type="file" multiple accept=".jpg,.jpeg,.png,.bmp,.webp" className="hidden" onChange={(e) => { up(c.id, e.target.files); e.target.value = ""; }} />
+                    </label>
+                  </div>
+
                   {c.images.length > 0 && (
                     <div className="grid grid-cols-6 gap-1.5 max-h-36 overflow-auto">
                       {c.images.map((i) => (
                         <div key={i.id} className="relative group">
-                          <img src={imgUrl(i.id)} loading="lazy" className="aspect-square object-cover rounded-md border border-slate-200" />
+                          <img src={imgUrl(i.id)} loading="lazy" className="aspect-square object-cover rounded-lg border border-slate-200" />
                           <button className="absolute top-0 right-0 bg-red-600 text-white text-[10px] px-1 rounded hidden group-hover:block" onClick={() => run(() => api.deleteImage(i.id))}>✕</button>
                         </div>
                       ))}
@@ -412,46 +686,48 @@ export function Overview({ pid, go, toast, back }) {
                   )}
                 </div>
               ))}
-              <div className="bg-white border-2 border-dashed border-slate-300 rounded-2xl p-3 flex gap-2">
-                <input className="inp" placeholder="Add a class (e.g. Class 1)" value={name} onChange={(e) => setName(e.target.value)} />
+
+              <div className="bg-white border-2 border-dashed border-slate-300 hover:border-[#1a73e8] rounded-2xl p-3.5 flex gap-2 transition-colors">
+                <input className="inp" placeholder="New class name (e.g. Class 1)" value={name} onChange={(e) => setName(e.target.value)} />
                 <button className="btn whitespace-nowrap" disabled={!name.trim()} onClick={() => run(async () => { await api.addClass(pid, name); setName(""); }, "Class added")}>
                   + Add a class
                 </button>
               </div>
             </>
           ) : (
-            <div className="tm-card p-4 space-y-3">
-              <p className="text-sm text-slate-600">
-                Use the interactive <b>{ptype === "audio" ? "Mic & Audio Recorder" : "MediaPipe Pose Camera"}</b> to record samples into your classes, or click <b>+ Load sample data</b> above to auto-fill sample classes.
+            <div className="tm-card p-5 space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-slate-900">{ptype === "audio" ? "Audio Classes" : "Pose Classes"}</span>
+                <Badge color={tColor}>{p.classes.length} classes</Badge>
+              </div>
+              <p className="text-xs text-slate-500">
+                Record live {ptype === "audio" ? "microphone clips" : "33-point body poses"} in the Dataset Studio, or click <b>+ Load Sample Dataset</b> above.
               </p>
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 {p.classes.map((c) => (
-                  <div key={c.id} className="flex justify-between items-center bg-slate-50 px-3 py-2 rounded-lg text-sm">
-                    <span className="font-medium">{c.name}</span>
+                  <div key={c.id} className="flex justify-between items-center bg-slate-50 border border-slate-200 px-3.5 py-2.5 rounded-xl text-sm">
+                    <span className="font-semibold text-slate-800">{c.name}</span>
                     <Badge color="indigo">{c.images.length} samples</Badge>
                   </div>
                 ))}
               </div>
-              <button className="btn w-full" onClick={() => go("dataset")}>
-                Open {ptype === "audio" ? "Audio Recorder" : "Pose Camera"} Studio →
+              <button className="btn w-full py-2.5" onClick={() => go("dataset")}>
+                Open {ptype === "audio" ? "Mic & Audio Recorder" : "MediaPipe Pose Camera"} →
               </button>
             </div>
           )}
         </div>
 
-        {/* COLUMN 2: TRAIN */}
-        <div className="lg:col-span-3 space-y-3">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-500">2. Training</span>
+        {/* COLUMN 2: TRAINING */}
+        <div className="lg:col-span-3 space-y-4">
           <div className="tm-card p-5 space-y-4">
-            <div className="text-center">
-              <div className="font-bold text-base text-slate-900">Training</div>
-              <p className="text-xs text-slate-500 mt-0.5">
-                {ptype === "pose" ? "Pose Keypoint MLP (33 landmarks)" : "MobileNetV2 Transfer Learning"}
-              </p>
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-base text-slate-900">Training</span>
+              <span className="text-[11px] text-slate-400 font-medium">{ptype === "pose" ? "Pose MLP" : "MobileNetV2"}</span>
             </div>
 
             <button
-              className="btn w-full py-3 text-sm font-semibold shadow-sm"
+              className="btn w-full py-3 text-sm font-bold shadow-sm"
               disabled={st?.status === "running" || p.classes.length < 2}
               onClick={startTrain}
             >
@@ -459,19 +735,19 @@ export function Overview({ pid, go, toast, back }) {
             </button>
 
             {p.classes.length < 2 && (
-              <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-2 text-center">
-                Add at least 2 classes with 5+ samples each to enable training.
+              <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-center">
+                Add at least 2 classes (5+ samples each) to train.
               </p>
             )}
 
             {st && (
-              <div className="space-y-2 pt-1">
-                <div className="flex justify-between text-xs font-medium">
-                  <span>Status: <b className="capitalize">{st.status}</b></span>
-                  <span>{st.current_epoch}/{st.total_epochs} epochs</span>
+              <div className="space-y-2">
+                <div className="flex justify-between text-xs font-semibold">
+                  <span className="capitalize text-slate-700">{st.status}</span>
+                  <span className="text-[#1a73e8]">{st.current_epoch}/{st.total_epochs}</span>
                 </div>
-                <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
-                  <div className="h-2 bg-[#1a73e8] transition-all" style={{ width: `${(st.current_epoch / Math.max(1, st.total_epochs)) * 100}%` }} />
+                <div className="h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div className="h-2.5 bg-[#1a73e8] transition-all" style={{ width: `${(st.current_epoch / Math.max(1, st.total_epochs)) * 100}%` }} />
                 </div>
                 <ErrorBox error={st.error} />
               </div>
@@ -481,7 +757,7 @@ export function Overview({ pid, go, toast, back }) {
               <button
                 type="button"
                 onClick={() => setShowAdv(!showAdv)}
-                className="w-full flex items-center justify-between text-xs font-semibold text-slate-600 hover:text-slate-900"
+                className="w-full flex items-center justify-between text-xs font-bold text-slate-600 hover:text-slate-900"
               >
                 <span>Advanced</span>
                 <span>{showAdv ? "▲" : "▼"}</span>
@@ -489,21 +765,21 @@ export function Overview({ pid, go, toast, back }) {
               {showAdv && (
                 <div className="mt-3 space-y-2.5 text-xs">
                   <label className="block">
-                    <span className="text-slate-600">Epochs</span>
+                    <span className="text-slate-600 font-medium">Epochs</span>
                     <input className="inp mt-1" type="number" min="1" max="100" value={cfg.epochs} onChange={(e) => setCfg({ ...cfg, epochs: Number(e.target.value) })} />
                   </label>
                   <label className="block">
-                    <span className="text-slate-600">Batch Size</span>
+                    <span className="text-slate-600 font-medium">Batch Size</span>
                     <select className="inp mt-1" value={cfg.batch_size} onChange={(e) => setCfg({ ...cfg, batch_size: Number(e.target.value) })}>
                       {[8, 16, 32, 64].map((b) => <option key={b} value={b}>{b}</option>)}
                     </select>
                   </label>
                   <label className="block">
-                    <span className="text-slate-600">Learning Rate</span>
+                    <span className="text-slate-600 font-medium">Learning Rate</span>
                     <input className="inp mt-1" type="number" step="0.0001" value={cfg.learning_rate} onChange={(e) => setCfg({ ...cfg, learning_rate: Number(e.target.value) })} />
                   </label>
                   <button type="button" className="btn2 w-full text-xs mt-1" onClick={() => go("train")}>
-                    Open Full Training Dashboard
+                    Full Training Curves →
                   </button>
                 </div>
               )}
@@ -512,41 +788,44 @@ export function Overview({ pid, go, toast, back }) {
         </div>
 
         {/* COLUMN 3: PREVIEW & EXPORT */}
-        <div className="lg:col-span-4 space-y-3">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-500">3. Preview &amp; Export</span>
+        <div className="lg:col-span-4 space-y-4">
           <div className="tm-card p-5 space-y-4">
             <div className="flex items-center justify-between">
               <span className="font-bold text-base text-slate-900">Preview</span>
               {v?.length > 0 && (
                 <a className="btn2 text-xs" href={apiUrl(`/api/projects/${pid}/model-versions/${v[0].version}/export`)}>
-                  Export Model (.keras)
+                  Export Model
                 </a>
               )}
             </div>
 
             {!v?.length ? (
-              <div className="bg-slate-50 border border-slate-200 rounded-xl p-6 text-center space-y-2">
-                <div className="text-sm font-medium text-slate-700">You must train a model on the left before you can preview it here.</div>
-                <p className="text-xs text-slate-500">Once trained, live camera/mic predictions and confidence bars appear right here.</p>
+              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6 text-center space-y-2">
+                <div className="text-sm font-semibold text-slate-700">
+                  You must train a model on the left before you can preview it here.
+                </div>
+                <p className="text-xs text-slate-500">
+                  Live camera/microphone predictions and confidence bars will appear right inside this card.
+                </p>
               </div>
             ) : (
-              <div className="space-y-3">
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
-                    <div className="text-[11px] text-emerald-700 font-medium">Latest Model</div>
-                    <div className="text-lg font-bold text-emerald-900">v{v[0].version}</div>
-                  </div>
-                  <div className="bg-blue-50 border border-blue-200 rounded-xl p-3">
-                    <div className="text-[11px] text-blue-700 font-medium">Test Accuracy</div>
-                    <div className="text-lg font-bold text-blue-900">{pct(best)}</div>
-                  </div>
+              <div className="space-y-4">
+                <div className="flex items-center justify-between bg-blue-50/70 border border-blue-100 rounded-xl px-3.5 py-2 text-xs">
+                  <span className="font-semibold text-blue-900">Model v{v[0].version} Ready</span>
+                  <span className="font-bold text-[#1a73e8]">Test Acc: {pct(best)}</span>
                 </div>
-                <button className="btn w-full py-2.5" onClick={() => go("live")}>
-                  Launch Live {tLabel} Prediction →
-                </button>
-                <div className="flex gap-2">
-                  <button className="btn2 flex-1 text-xs" onClick={() => go("eval")}>Confusion Matrix</button>
-                  <button className="btn2 flex-1 text-xs" onClick={() => go("reports")}>PDF Report</button>
+
+                {ptype === "image" ? (
+                  <InlineImagePreview pid={pid} toast={toast} />
+                ) : (
+                  <button className="btn w-full py-3" onClick={() => go("live")}>
+                    Open Live {tLabel} Prediction →
+                  </button>
+                )}
+
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  <button className="btn2 text-xs" onClick={() => go("eval")}>Confusion Matrix</button>
+                  <button className="btn2 text-xs" onClick={() => go("reports")}>PDF Report</button>
                 </div>
               </div>
             )}
@@ -666,14 +945,13 @@ export function Live({ pid, toast }) {
     return <LivePosePredict pid={pid} toast={toast} />;
   }
 
-  const barColors = ["#e8710a", "#1a73e8", "#1e8e3e", "#9334e6"];
   const probs = res ? Object.entries(res.probabilities).map(([name, p]) => ({ name, p })).sort((a, b) => b.p - a.p) : [];
   return <div><h1 className="text-xl font-semibold mb-3">Live Prediction</h1><div className="grid md:grid-cols-2 gap-4"><div className="card"><b>Input</b>
     <video ref={vid} muted playsInline className={`w-full rounded-xl mt-2 ${cam ? "" : "hidden"}`} />{!cam && img && <img src={img} className="w-full rounded-xl mt-2" />}
     <div className="flex gap-2 mt-3"><button className="btn" onClick={start} disabled={cam}>Start Webcam</button><button className="btn2" onClick={stop} disabled={!cam}>Stop</button><label className="btn2 cursor-pointer">Upload Image<input type="file" accept="image/*" className="hidden" onChange={(e) => onFile(e.target.files[0])} /></label></div>
     <p className="text-xs text-slate-500 mt-2">Webcam frames are captured in the browser and classified every second.</p></div>
     <div className="card"><b>Output</b>{!res ? <p className="text-slate-500 mt-2 text-sm">Start webcam or upload an image to see live class confidence bars.</p> : <div className="mt-2"><div className="text-3xl font-bold text-[#1a73e8]">{res.predicted}</div><div className="text-slate-500 text-sm">Confidence {pct(res.confidence)} · model v{res.model_version}</div>
-      <div className="mt-4 space-y-3">{probs.map((x, idx) => <div key={x.name}><div className="flex justify-between text-sm font-medium mb-1"><span>{x.name}</span><span>{pct(x.p)}</span></div><div className="h-3 bg-slate-100 rounded-full overflow-hidden"><div className="h-3 rounded-full transition-all" style={{ width: pct(x.p), backgroundColor: barColors[idx % barColors.length] }} /></div></div>)}</div></div>}</div></div></div>;
+      <div className="mt-4 space-y-3">{probs.map((x, idx) => <div key={x.name}><div className="flex justify-between text-sm font-medium mb-1"><span>{x.name}</span><span>{pct(x.p)}</span></div><div className="h-3 bg-slate-100 rounded-full overflow-hidden"><div className="h-3 rounded-full transition-all" style={{ width: pct(x.p), backgroundColor: BAR_COLORS[idx % BAR_COLORS.length] }} /></div></div>)}</div></div>}</div></div></div>;
 }
 
 export function History({ pid }) {
