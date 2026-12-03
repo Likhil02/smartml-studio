@@ -16,6 +16,7 @@ const PROJECT_TABS = [
 export default function App() {
   const [pid, setPid] = useState(null);
   const [tab, setTab] = useState(() => (window.location.pathname === "/train" ? "new-project" : "home"));
+  const [autoType, setAutoType] = useState(null);
   const [msg, setMsg] = useState(null);
 
   const toast = (text, err = false) => {
@@ -23,9 +24,10 @@ export default function App() {
     setTimeout(() => setMsg(null), 4000);
   };
 
-  const navigate = (nextTab, nextPid = null) => {
+  const navigate = (nextTab, nextPid = null, preselectType = null) => {
     setPid(nextPid);
     setTab(nextTab);
+    setAutoType(preselectType);
     const path = nextPid ? `/project/${nextPid}` : nextTab === "new-project" ? "/train" : "/";
     if (window.location.pathname !== path) {
       window.history.pushState({ tab: nextTab, pid: nextPid }, "", path);
@@ -48,7 +50,7 @@ export default function App() {
   }, []);
 
   const openProject = (id) => navigate("overview", id);
-  const goNewProject = () => navigate("new-project", null);
+  const goNewProject = (preselectType = null) => navigate("new-project", null, preselectType);
   const goHome = () => navigate("home", null);
 
   return (
@@ -95,7 +97,7 @@ export default function App() {
               <button type="button" onClick={goHome} className={tab === "home" ? "text-[#1a73e8] font-semibold" : "hover:text-slate-900"}>
                 Home
               </button>
-              <button type="button" onClick={goNewProject} className={tab === "new-project" ? "text-[#1a73e8] font-semibold" : "hover:text-slate-900"}>
+              <button type="button" onClick={() => goNewProject()} className={tab === "new-project" ? "text-[#1a73e8] font-semibold" : "hover:text-slate-900"}>
                 New Project
               </button>
               <button type="button" onClick={() => navigate("excel")} className={tab === "excel" ? "text-[#1a73e8] font-semibold" : "hover:text-slate-900"}>
@@ -109,7 +111,7 @@ export default function App() {
 
           <div className="flex items-center gap-2">
             {pid ? (
-              <button type="button" onClick={goNewProject} className="btn2 text-xs">
+              <button type="button" onClick={() => goNewProject()} className="btn2 text-xs">
                 ← New / All Projects
               </button>
             ) : tab === "new-project" ? (
@@ -117,7 +119,7 @@ export default function App() {
                 ← Back to Home
               </button>
             ) : (
-              <button type="button" onClick={goNewProject} className="btn text-xs sm:text-sm">
+              <button type="button" onClick={() => goNewProject()} className="btn text-xs sm:text-sm">
                 Get Started
               </button>
             )}
@@ -145,12 +147,25 @@ export default function App() {
 
       {/* Main Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
-        {!pid && tab === "home" && <LandingHome onGetStarted={goNewProject} onOpenExcel={() => navigate("excel")} />}
-        {!pid && tab === "new-project" && <NewProjectPage open={openProject} toast={toast} />}
+        {!pid && tab === "home" && (
+          <LandingHome
+            onGetStarted={goNewProject}
+            onOpenExcel={() => navigate("excel")}
+            onOpenAbout={() => navigate("about")}
+          />
+        )}
+        {!pid && tab === "new-project" && (
+          <NewProjectPage
+            open={openProject}
+            toast={toast}
+            autoType={autoType}
+            clearAutoType={() => setAutoType(null)}
+          />
+        )}
         {!pid && tab === "excel" && <Excel toast={toast} />}
         {!pid && tab === "about" && <About />}
 
-        {pid && tab === "overview" && <Overview pid={pid} go={setTab} toast={toast} back={goNewProject} />}
+        {pid && tab === "overview" && <Overview pid={pid} go={setTab} toast={toast} back={() => goNewProject()} />}
         {pid && tab === "dataset" && <Dataset pid={pid} toast={toast} />}
         {pid && tab === "health" && <Health pid={pid} />}
         {pid && tab === "train" && <Train pid={pid} toast={toast} />}
