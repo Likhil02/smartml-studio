@@ -1,5 +1,90 @@
-@tailwind base; @tailwind components; @tailwind utilities;
-.btn{@apply px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 disabled:opacity-50}
-.btn2{@apply px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-sm hover:bg-slate-100}
-.card{@apply bg-white rounded-xl border border-slate-200 p-4 shadow-sm}
-.inp{@apply border border-slate-300 rounded-lg px-2 py-1.5 text-sm w-full}
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  background-color: #f8f9fa;
+  color: #202124;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.card {
+  background: #ffffff;
+  border: 1px solid #dadce0;
+  border-radius: 14px;
+  padding: 18px;
+  box-shadow: 0 1px 3px rgba(60, 64, 67, 0.08), 0 4px 12px rgba(60, 64, 67, 0.04);
+}
+
+.tm-card {
+  background: #ffffff;
+  border: 1px solid #dadce0;
+  border-radius: 16px;
+  box-shadow: 0 2px 6px rgba(60, 64, 67, 0.08);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.tm-card:hover {
+  transform: translateY(-2px);
+  border-color: #1a73e8;
+  box-shadow: 0 8px 24px rgba(26, 115, 232, 0.14);
+}
+
+.btn {
+  background: #1a73e8;
+  color: #ffffff;
+  font-weight: 500;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn:hover:not(:disabled) {
+  background: #1557b0;
+  box-shadow: 0 1px 3px rgba(26, 115, 232, 0.35);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn2 {
+  background: #ffffff;
+  color: #1a73e8;
+  border: 1px solid #dadce0;
+  font-weight: 500;
+  padding: 7px 14px;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.btn2:hover:not(:disabled) {
+  background: #f1f3f4;
+  border-color: #1a73e8;
+}
+
+.btn2:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.inp {
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid #dadce0;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 0.875rem;
+  color: #202124;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.inp:focus {
+  border-color: #1a73e8;
+  box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.12);
+}
