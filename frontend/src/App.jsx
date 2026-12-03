@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Dashboard, Overview, Dataset, Health, Train, Evaluation, Live, History, Versions, Excel, Reports, About } from "./pages";
+import { LandingHome, NewProjectPage, Overview, Dataset, Health, Train, Evaluation, Live, History, Versions, Excel, Reports, About } from "./pages";
 
 const PROJECT_TABS = [
   ["overview", "Studio"],
@@ -15,7 +15,7 @@ const PROJECT_TABS = [
 
 export default function App() {
   const [pid, setPid] = useState(null);
-  const [tab, setTab] = useState("dashboard");
+  const [tab, setTab] = useState(() => (window.location.pathname === "/train" ? "new-project" : "home"));
   const [msg, setMsg] = useState(null);
 
   const toast = (text, err = false) => {
@@ -23,19 +23,33 @@ export default function App() {
     setTimeout(() => setMsg(null), 4000);
   };
 
-  const openProject = (id) => {
-    setPid(id);
-    setTab("overview");
-  };
-
-  const goHome = () => {
-    setPid(null);
-    setTab("dashboard");
+  const navigate = (nextTab, nextPid = null) => {
+    setPid(nextPid);
+    setTab(nextTab);
+    const path = nextPid ? `/project/${nextPid}` : nextTab === "new-project" ? "/train" : "/";
+    if (window.location.pathname !== path) {
+      window.history.pushState({ tab: nextTab, pid: nextPid }, "", path);
+    }
+    window.scrollTo(0, 0);
   };
 
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pid, tab]);
+    const onPop = (e) => {
+      if (e.state) {
+        setPid(e.state.pid ?? null);
+        setTab(e.state.tab ?? "home");
+      } else {
+        setPid(null);
+        setTab(window.location.pathname === "/train" ? "new-project" : "home");
+      }
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  const openProject = (id) => navigate("overview", id);
+  const goNewProject = () => navigate("new-project", null);
+  const goHome = () => navigate("home", null);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#f8f9fa] text-[#202124]">
@@ -78,13 +92,16 @@ export default function App() {
             </nav>
           ) : (
             <div className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
-              <button type="button" onClick={goHome} className={tab === "dashboard" ? "text-[#1a73e8] font-semibold" : "hover:text-slate-900"}>
+              <button type="button" onClick={goHome} className={tab === "home" ? "text-[#1a73e8] font-semibold" : "hover:text-slate-900"}>
                 Home
               </button>
-              <button type="button" onClick={() => setTab("excel")} className={tab === "excel" ? "text-[#1a73e8] font-semibold" : "hover:text-slate-900"}>
+              <button type="button" onClick={goNewProject} className={tab === "new-project" ? "text-[#1a73e8] font-semibold" : "hover:text-slate-900"}>
+                New Project
+              </button>
+              <button type="button" onClick={() => navigate("excel")} className={tab === "excel" ? "text-[#1a73e8] font-semibold" : "hover:text-slate-900"}>
                 Excel Experiment Analyzer
               </button>
-              <button type="button" onClick={() => setTab("about")} className={tab === "about" ? "text-[#1a73e8] font-semibold" : "hover:text-slate-900"}>
+              <button type="button" onClick={() => navigate("about")} className={tab === "about" ? "text-[#1a73e8] font-semibold" : "hover:text-slate-900"}>
                 About
               </button>
             </div>
@@ -92,18 +109,17 @@ export default function App() {
 
           <div className="flex items-center gap-2">
             {pid ? (
-              <button type="button" onClick={goHome} className="btn2 text-xs">
-                ← All Projects
+              <button type="button" onClick={goNewProject} className="btn2 text-xs">
+                ← New / All Projects
+              </button>
+            ) : tab === "new-project" ? (
+              <button type="button" onClick={goHome} className="btn2 text-xs sm:text-sm">
+                ← Back to Home
               </button>
             ) : (
-              <>
-                <button type="button" onClick={() => setTab("excel")} className="btn2 text-xs md:hidden">
-                  Excel
-                </button>
-                <button type="button" onClick={goHome} className="btn text-xs sm:text-sm">
-                  Get Started
-                </button>
-              </>
+              <button type="button" onClick={goNewProject} className="btn text-xs sm:text-sm">
+                Get Started
+              </button>
             )}
           </div>
         </div>
@@ -129,11 +145,12 @@ export default function App() {
 
       {/* Main Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
-        {!pid && tab === "dashboard" && <Dashboard open={openProject} toast={toast} />}
+        {!pid && tab === "home" && <LandingHome onGetStarted={goNewProject} onOpenExcel={() => navigate("excel")} />}
+        {!pid && tab === "new-project" && <NewProjectPage open={openProject} toast={toast} />}
         {!pid && tab === "excel" && <Excel toast={toast} />}
         {!pid && tab === "about" && <About />}
 
-        {pid && tab === "overview" && <Overview pid={pid} go={setTab} toast={toast} back={goHome} />}
+        {pid && tab === "overview" && <Overview pid={pid} go={setTab} toast={toast} back={goNewProject} />}
         {pid && tab === "dataset" && <Dataset pid={pid} toast={toast} />}
         {pid && tab === "health" && <Health pid={pid} />}
         {pid && tab === "train" && <Train pid={pid} toast={toast} />}
