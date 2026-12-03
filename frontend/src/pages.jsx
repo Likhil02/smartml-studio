@@ -86,61 +86,13 @@ const HERO_DEMOS = [
   },
 ];
 
-export function Dashboard({ open, toast }) {
-  const { data, error, loading, reload } = useLoad(api.projects, []);
-  const [m, setM] = useState(false);
-  const [creatingType, setCreatingType] = useState(null);
+/* Page 1: Teachable Machine Landing Home (Get Started opens /train) */
+export function LandingHome({ onGetStarted, onOpenExcel }) {
   const [demoIdx, setDemoIdx] = useState(0);
-  const [f, setF] = useState({ name: "", description: "", project_type: "image" });
-  const newProjRef = useRef();
-
-  const quickCreate = async (tpl) => {
-    if (creatingType) return;
-    setCreatingType(tpl.type);
-    try {
-      const num = (data?.length || 0) + 1;
-      const p = await api.createProject({
-        name: `${tpl.defaultName} ${num}`,
-        description: tpl.subtitle,
-        project_type: tpl.type,
-      });
-      toast(`${tpl.title} opened`);
-      open(p.id);
-    } catch (e) {
-      toast(e.message, true);
-    }
-    setCreatingType(null);
-  };
-
-  const create = async () => {
-    try {
-      const p = await api.createProject(f);
-      setM(false);
-      setF({ name: "", description: "", project_type: "image" });
-      toast("Project created");
-      open(p.id);
-    } catch (e) {
-      toast(e.message, true);
-    }
-  };
-
-  const delProj = async (e, id, name) => {
-    e.stopPropagation();
-    if (!confirm(`Delete "${name}"?`)) return;
-    try {
-      await api.deleteProject(id);
-      toast("Project deleted");
-      reload();
-    } catch (err) {
-      toast(err.message, true);
-    }
-  };
-
   const activeDemo = HERO_DEMOS[demoIdx];
 
   return (
     <div className="space-y-12 pb-12">
-      {/* Google Teachable Machine Hero Banner */}
       <section className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-10 shadow-sm">
         <div className="grid lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 space-y-5">
@@ -156,17 +108,17 @@ export function Dashboard({ open, toast }) {
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <button
                 type="button"
-                onClick={() => newProjRef.current?.scrollIntoView({ behavior: "smooth" })}
-                className="btn px-7 py-3.5 text-base rounded-xl shadow-sm"
+                onClick={onGetStarted}
+                className="btn px-8 py-3.5 text-base rounded-xl shadow-sm cursor-pointer"
               >
-                Get Started
+                Get Started →
               </button>
               <button
                 type="button"
-                onClick={() => setM(true)}
-                className="btn2 px-5 py-3.5 text-sm rounded-xl"
+                onClick={onOpenExcel}
+                className="btn2 px-5 py-3.5 text-sm rounded-xl cursor-pointer"
               >
-                + Custom Named Project
+                Excel Experiment Analyzer
               </button>
             </div>
           </div>
@@ -194,7 +146,7 @@ export function Dashboard({ open, toast }) {
                 ))}
               </div>
 
-              <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3 shadow-xs">
+              <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
                 <div className="flex items-center justify-between text-xs text-slate-500">
                   <span>Input: <b className="text-slate-800">{activeDemo.label}</b></span>
                   <span className="text-emerald-600 font-semibold">● Live Output</span>
@@ -257,86 +209,158 @@ export function Dashboard({ open, toast }) {
         </div>
       </section>
 
-      {/* New Project Cards */}
-      <section ref={newProjRef} className="space-y-4 scroll-mt-20">
+      {/* Bottom CTA */}
+      <section className="bg-blue-50/70 border border-blue-200 rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900">New Project</h2>
-          <p className="text-sm text-slate-500">Select a project type below to launch the 3-column studio immediately</p>
+          <h3 className="text-lg font-bold text-slate-900">Ready to train your first model?</h3>
+          <p className="text-sm text-slate-600">Choose Image, Audio, or Pose classification on the next screen.</p>
         </div>
-        <div className="grid md:grid-cols-3 gap-6">
-          {PROJECT_TEMPLATES.map((tpl) => (
-            <button
-              key={tpl.type}
-              type="button"
-              disabled={Boolean(creatingType)}
-              onClick={() => quickCreate(tpl)}
-              className="tm-card p-6 text-left flex flex-col justify-between group cursor-pointer"
-            >
-              <div>
-                <div className="flex items-start justify-between mb-4">
-                  {tpl.icon}
-                  <span className={`text-xs font-semibold px-3 py-1 rounded-full border ${tpl.pillBg}`}>
-                    {creatingType === tpl.type ? "Opening…" : "Standard"}
-                  </span>
-                </div>
-                <h3 className="text-xl font-bold text-slate-900 group-hover:text-[#1a73e8] transition-colors">
-                  {tpl.title}
-                </h3>
-                <p className="text-sm text-slate-600 mt-2 leading-relaxed">{tpl.subtitle}</p>
-              </div>
-              <div className="mt-6 pt-3 border-t border-slate-100 flex items-center justify-between text-sm font-semibold text-[#1a73e8]">
-                <span>{creatingType === tpl.type ? "Creating studio…" : `Create ${tpl.title}`}</span>
-                <span className="group-hover:translate-x-1 transition-transform">→</span>
-              </div>
-            </button>
-          ))}
-        </div>
+        <button type="button" onClick={onGetStarted} className="btn px-7 py-3 text-sm rounded-xl whitespace-nowrap">
+          Get Started →
+        </button>
       </section>
+    </div>
+  );
+}
 
-      {/* Existing Projects */}
-      {data?.length > 0 && (
-        <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold text-slate-900">Recent Projects ({data.length})</h2>
-          </div>
-          <ErrorBox error={error} />
-          {loading ? (
-            <Spinner />
-          ) : (
-            <div className="grid md:grid-cols-3 gap-4">
-              {data.map((p) => {
-                const [tLabel, tColor] = TYPE_BADGE[p.project_type || "image"] || ["Image", "indigo"];
-                const unit = p.project_type === "audio" ? "clips" : p.project_type === "pose" ? "poses" : "images";
-                return (
-                  <div key={p.id} className="tm-card p-5 cursor-pointer flex flex-col justify-between" onClick={() => open(p.id)}>
-                    <div>
-                      <div className="flex justify-between items-start gap-2 mb-1.5">
-                        <div className="font-bold text-slate-900">{p.name}</div>
-                        <Badge color={tColor}>{tLabel}</Badge>
-                      </div>
-                      <div className="text-xs text-slate-500 mb-3 line-clamp-2">{p.description}</div>
-                    </div>
-                    <div className="flex items-center justify-between pt-3 border-t border-slate-100">
-                      <div className="flex gap-1.5 flex-wrap">
-                        <Badge>{p.classes} classes</Badge>
-                        <Badge>{p.images} {unit}</Badge>
-                        <Badge color="indigo">{p.versions} models</Badge>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={(e) => delProj(e, p.id, p.name)}
-                        className="text-xs text-slate-400 hover:text-red-600 px-2 py-1 rounded"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
+/* Page 2: Teachable Machine /train New Project Selection Page */
+export function NewProjectPage({ open, toast }) {
+  const { data, error, loading, reload } = useLoad(api.projects, []);
+  const [m, setM] = useState(false);
+  const [creatingType, setCreatingType] = useState(null);
+  const [f, setF] = useState({ name: "", description: "", project_type: "image" });
+
+  const quickCreate = async (tpl) => {
+    if (creatingType) return;
+    setCreatingType(tpl.type);
+    try {
+      const num = (data?.length || 0) + 1;
+      const p = await api.createProject({
+        name: `${tpl.defaultName} ${num}`,
+        description: tpl.subtitle,
+        project_type: tpl.type,
+      });
+      toast(`${tpl.title} opened`);
+      open(p.id);
+    } catch (e) {
+      toast(e.message, true);
+    }
+    setCreatingType(null);
+  };
+
+  const create = async () => {
+    try {
+      const p = await api.createProject(f);
+      setM(false);
+      setF({ name: "", description: "", project_type: "image" });
+      toast("Project created");
+      open(p.id);
+    } catch (e) {
+      toast(e.message, true);
+    }
+  };
+
+  const delProj = async (e, id, name) => {
+    e.stopPropagation();
+    if (!confirm(`Delete "${name}"?`)) return;
+    try {
+      await api.deleteProject(id);
+      toast("Project deleted");
+      reload();
+    } catch (err) {
+      toast(err.message, true);
+    }
+  };
+
+  return (
+    <div className="max-w-5xl mx-auto space-y-10 py-4 pb-12">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-5">
+        <div>
+          <h1 className="text-3xl font-bold text-slate-900">New Project</h1>
+          <p className="text-sm text-slate-500 mt-1">Select a project type below to launch your 3-column machine learning workspace</p>
+        </div>
+        <button type="button" onClick={() => setM(true)} className="btn2 text-xs sm:text-sm">
+          + Custom Named Project
+        </button>
+      </div>
+
+      {/* 3 Big Teachable Machine Cards */}
+      <div className="grid md:grid-cols-3 gap-6">
+        {PROJECT_TEMPLATES.map((tpl) => (
+          <button
+            key={tpl.type}
+            type="button"
+            disabled={Boolean(creatingType)}
+            onClick={() => quickCreate(tpl)}
+            className="tm-card p-6 text-left flex flex-col justify-between group cursor-pointer"
+          >
+            <div>
+              <div className="flex items-start justify-between mb-5">
+                {tpl.icon}
+                <span className={`text-xs font-semibold px-3 py-1 rounded-full border ${tpl.pillBg}`}>
+                  {creatingType === tpl.type ? "Opening…" : "Standard"}
+                </span>
+              </div>
+              <h2 className="text-xl font-bold text-slate-900 group-hover:text-[#1a73e8] transition-colors">
+                {tpl.title}
+              </h2>
+              <p className="text-sm text-slate-600 mt-2 leading-relaxed">{tpl.subtitle}</p>
             </div>
-          )}
-        </section>
-      )}
+            <div className="mt-6 pt-3 border-t border-slate-100 flex items-center justify-between text-sm font-semibold text-[#1a73e8]">
+              <span>{creatingType === tpl.type ? "Creating studio…" : `Start ${tpl.title}`}</span>
+              <span className="group-hover:translate-x-1 transition-transform">→</span>
+            </div>
+          </button>
+        ))}
+      </div>
+
+      {/* Open an Existing Project */}
+      <div className="space-y-4 pt-2">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-bold text-slate-900">Open an existing project</h2>
+          {data?.length > 0 && <span className="text-xs text-slate-500">{data.length} saved</span>}
+        </div>
+        <ErrorBox error={error} />
+        {loading ? (
+          <Spinner />
+        ) : !data?.length ? (
+          <div className="bg-white border border-dashed border-slate-300 rounded-2xl p-6 text-center text-sm text-slate-500">
+            No existing projects yet — click one of the three cards above to start.
+          </div>
+        ) : (
+          <div className="grid md:grid-cols-3 gap-4">
+            {data.map((p) => {
+              const [tLabel, tColor] = TYPE_BADGE[p.project_type || "image"] || ["Image", "indigo"];
+              const unit = p.project_type === "audio" ? "clips" : p.project_type === "pose" ? "poses" : "images";
+              return (
+                <div key={p.id} className="tm-card p-5 cursor-pointer flex flex-col justify-between" onClick={() => open(p.id)}>
+                  <div>
+                    <div className="flex justify-between items-start gap-2 mb-1.5">
+                      <div className="font-bold text-slate-900">{p.name}</div>
+                      <Badge color={tColor}>{tLabel}</Badge>
+                    </div>
+                    <div className="text-xs text-slate-500 mb-3 line-clamp-2">{p.description}</div>
+                  </div>
+                  <div className="flex items-center justify-between pt-3 border-t border-slate-100">
+                    <div className="flex gap-1.5 flex-wrap">
+                      <Badge>{p.classes} classes</Badge>
+                      <Badge>{p.images} {unit}</Badge>
+                      <Badge color="indigo">{p.versions} models</Badge>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={(e) => delProj(e, p.id, p.name)}
+                      className="text-xs text-slate-400 hover:text-red-600 px-2 py-1 rounded"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
       {m && (
         <Modal title="Create Custom Project" onClose={() => setM(false)}>
