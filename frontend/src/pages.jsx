@@ -60,6 +60,7 @@ const HERO_DEMOS = [
   {
     label: "Image: Thumbs Up",
     badge: "Webcam Input",
+    type: "image",
     bars: [
       { name: "Thumbs Up", val: 96, color: "#e8710a" },
       { name: "Neutral", val: 3, color: "#1a73e8" },
@@ -69,6 +70,7 @@ const HERO_DEMOS = [
   {
     label: "Audio: Clap Sound",
     badge: "Mic Spectrogram",
+    type: "audio",
     bars: [
       { name: "Clap", val: 94, color: "#1e8e3e" },
       { name: "Background", val: 4, color: "#1a73e8" },
@@ -78,6 +80,7 @@ const HERO_DEMOS = [
   {
     label: "Pose: Hands Up",
     badge: "33 Body Landmarks",
+    type: "pose",
     bars: [
       { name: "Hands Up", val: 98, color: "#1a73e8" },
       { name: "Standing", val: 2, color: "#e8710a" },
@@ -86,13 +89,14 @@ const HERO_DEMOS = [
   },
 ];
 
-/* Page 1: Teachable Machine Landing Home (Get Started opens /train) */
-export function LandingHome({ onGetStarted, onOpenExcel }) {
+/* Page 1: Teachable Machine Landing Home with Full Sections & Working Redirects */
+export function LandingHome({ onGetStarted, onOpenExcel, onOpenAbout }) {
   const [demoIdx, setDemoIdx] = useState(0);
   const activeDemo = HERO_DEMOS[demoIdx];
 
   return (
-    <div className="space-y-12 pb-12">
+    <div className="space-y-16 pb-16">
+      {/* 1. Hero Section */}
       <section className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-10 shadow-sm">
         <div className="grid lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 space-y-5">
@@ -108,7 +112,7 @@ export function LandingHome({ onGetStarted, onOpenExcel }) {
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <button
                 type="button"
-                onClick={onGetStarted}
+                onClick={() => onGetStarted()}
                 className="btn px-8 py-3.5 text-base rounded-xl shadow-sm cursor-pointer"
               >
                 Get Started →
@@ -165,17 +169,28 @@ export function LandingHome({ onGetStarted, onOpenExcel }) {
                     </div>
                   </div>
                 ))}
+                <div className="pt-2 border-t border-slate-100 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => onGetStarted(activeDemo.type)}
+                    className="text-xs font-semibold text-[#1a73e8] hover:underline"
+                  >
+                    Try {activeDemo.label.split(":")[0]} Model Yourself →
+                  </button>
+                </div>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* How do I use it? — 3 Steps */}
-      <section className="space-y-4">
+      {/* 2. How do I use it? */}
+      <section className="space-y-6">
         <div className="text-center max-w-2xl mx-auto">
-          <h2 className="text-2xl font-bold text-slate-900">How do I use it?</h2>
-          <p className="text-sm text-slate-500 mt-1">Three simple steps from raw data to a working TensorFlow/Keras model</p>
+          <h2 className="text-3xl font-bold text-slate-900">How do I use it?</h2>
+          <p className="text-sm sm:text-base text-slate-600 mt-2">
+            Three simple steps from gathering your own examples to exporting a trained TensorFlow/Keras model.
+          </p>
         </div>
         <div className="grid md:grid-cols-3 gap-6">
           {[
@@ -184,38 +199,227 @@ export function LandingHome({ onGetStarted, onOpenExcel }) {
               title: "Gather",
               desc: "Gather and group your examples into classes, or categories, that you want the computer to learn.",
               accent: "bg-blue-100 text-[#1a73e8]",
+              cta: "Open Studio →",
+              action: () => onGetStarted(),
             },
             {
               num: "2",
               title: "Train",
               desc: "Train your model, then instantly test it out to see whether it can correctly classify new examples.",
               accent: "bg-emerald-100 text-emerald-700",
+              cta: "Start Training →",
+              action: () => onGetStarted(),
             },
             {
               num: "3",
               title: "Export",
-              desc: "Export your trained .keras model, inspect confusion matrices, or generate a full project report.",
+              desc: "Export your model for your projects: download .keras weights, confusion matrices, or a PDF report.",
               accent: "bg-amber-100 text-amber-800",
+              cta: "Explore Models →",
+              action: () => onGetStarted(),
             },
           ].map((item) => (
-            <div key={item.num} className="bg-white border border-slate-200 rounded-2xl p-6 space-y-2.5">
-              <div className={`w-9 h-9 rounded-full font-bold text-sm flex items-center justify-center ${item.accent}`}>
-                {item.num}
+            <div key={item.num} className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between space-y-4">
+              <div className="space-y-3">
+                <div className={`w-10 h-10 rounded-full font-bold text-base flex items-center justify-center ${item.accent}`}>
+                  {item.num}
+                </div>
+                <h3 className="text-xl font-bold text-slate-900">{item.title}</h3>
+                <p className="text-sm text-slate-600 leading-relaxed">{item.desc}</p>
               </div>
-              <h3 className="text-lg font-bold text-slate-900">{item.title}</h3>
-              <p className="text-sm text-slate-600 leading-relaxed">{item.desc}</p>
+              <button type="button" onClick={item.action} className="text-left text-xs font-semibold text-[#1a73e8] hover:underline">
+                {item.cta}
+              </button>
             </div>
           ))}
         </div>
       </section>
 
-      {/* Bottom CTA */}
-      <section className="bg-blue-50/70 border border-blue-200 rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div>
-          <h3 className="text-lg font-bold text-slate-900">Ready to train your first model?</h3>
-          <p className="text-sm text-slate-600">Choose Image, Audio, or Pose classification on the next screen.</p>
+      {/* 3. What can I use to teach it? (Teachable Machine Signature Section) */}
+      <section className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-10 space-y-8">
+        <div className="max-w-3xl">
+          <h2 className="text-3xl font-bold text-slate-900">What can I use to teach it?</h2>
+          <p className="text-sm sm:text-base text-slate-600 mt-2 leading-relaxed">
+            Smart ML Studio is flexible — use files or capture examples live using your webcam or microphone. It’s respectful of the way you work: train directly in your studio and export your model anytime.
+          </p>
         </div>
-        <button type="button" onClick={onGetStarted} className="btn px-7 py-3 text-sm rounded-xl whitespace-nowrap">
+
+        <div className="grid md:grid-cols-3 gap-6">
+          {[
+            {
+              type: "image",
+              title: "Images",
+              desc: "Teach a model to classify images using files or your webcam. Powered by MobileNetV2 transfer learning with live augmentation.",
+              tag: "Webcam & JPG/PNG",
+              bg: "bg-blue-50/60 border-blue-100",
+              btnText: "Start Image Project →",
+              icon: PROJECT_TEMPLATES[0].icon,
+            },
+            {
+              type: "audio",
+              title: "Sounds",
+              desc: "Teach a model to classify audio by recording short sound samples with your mic or uploading WAV/MP3 clips.",
+              tag: "Mic & Mel-Spectrogram",
+              bg: "bg-emerald-50/60 border-emerald-100",
+              btnText: "Start Audio Project →",
+              icon: PROJECT_TEMPLATES[1].icon,
+            },
+            {
+              type: "pose",
+              title: "Poses",
+              desc: "Teach a model to classify body positions using 33 MediaPipe skeletal landmarks captured live from your webcam.",
+              tag: "33 Body Keypoints",
+              bg: "bg-amber-50/60 border-amber-100",
+              btnText: "Start Pose Project →",
+              icon: PROJECT_TEMPLATES[2].icon,
+            },
+          ].map((item) => (
+            <div key={item.type} className={`rounded-2xl border p-6 flex flex-col justify-between space-y-5 ${item.bg}`}>
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  {item.icon}
+                  <span className="text-[11px] font-semibold bg-white px-2.5 py-1 rounded-full border border-slate-200 text-slate-700">
+                    {item.tag}
+                  </span>
+                </div>
+                <h3 className="text-xl font-bold text-slate-900">{item.title}</h3>
+                <p className="text-sm text-slate-600 leading-relaxed">{item.desc}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onGetStarted(item.type)}
+                className="btn w-full py-2.5 text-xs sm:text-sm"
+              >
+                {item.btnText}
+              </button>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 4. Made with Smart ML Studio (Showcase Cards with Direct Launch Links) */}
+      <section className="space-y-6">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 className="text-3xl font-bold text-slate-900">Made with Smart ML Studio</h2>
+            <p className="text-sm sm:text-base text-slate-600 mt-1">
+              Explore what you can build in minutes — click any project idea to launch its workspace.
+            </p>
+          </div>
+          <button type="button" onClick={() => onGetStarted()} className="btn2 text-xs sm:text-sm">
+            Create Your Own →
+          </button>
+        </div>
+
+        <div className="grid md:grid-cols-3 gap-6">
+          {[
+            {
+              badge: "Image Classification",
+              badgeColor: "indigo",
+              title: "Object & Gesture Sorting",
+              desc: "Train your webcam to distinguish hand signs, product defects, or everyday objects in real time with confidence bars.",
+              linkText: "Build with Image Studio →",
+              type: "image",
+            },
+            {
+              badge: "Audio Recognition",
+              badgeColor: "emerald",
+              title: "Smart Sound & Voice Commands",
+              desc: "Recognize claps, snaps, whistles, or spoken keywords using live microphone spectrograms.",
+              linkText: "Build with Audio Studio →",
+              type: "audio",
+            },
+            {
+              badge: "Pose Estimation",
+              badgeColor: "amber",
+              title: "Fitness & Yoga Posture Coach",
+              desc: "Detect exercise stances, head tilts, or ergonomic sitting posture using 33-point body tracking.",
+              linkText: "Build with Pose Studio →",
+              type: "pose",
+            },
+          ].map((card) => (
+            <div
+              key={card.title}
+              onClick={() => onGetStarted(card.type)}
+              className="tm-card p-6 cursor-pointer flex flex-col justify-between space-y-4"
+            >
+              <div className="space-y-2.5">
+                <Badge color={card.badgeColor}>{card.badge}</Badge>
+                <h3 className="text-lg font-bold text-slate-900">{card.title}</h3>
+                <p className="text-sm text-slate-600 leading-relaxed">{card.desc}</p>
+              </div>
+              <div className="pt-3 border-t border-slate-100 text-xs font-bold text-[#1a73e8]">
+                {card.linkText}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 5. For Learning & Experimentation (Curriculum / Tools Section) */}
+      <section className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-10 space-y-6">
+        <div className="max-w-2xl">
+          <h2 className="text-3xl font-bold text-slate-900">For Learning &amp; Research</h2>
+          <p className="text-sm sm:text-base text-slate-600 mt-2">
+            Go beyond basic demos with built-in dataset diagnostics, hyperparameter experiments, and model evaluation tools.
+          </p>
+        </div>
+
+        <div className="grid md:grid-cols-3 gap-6">
+          <div className="rounded-2xl border border-slate-200 p-5 flex flex-col justify-between space-y-4">
+            <div className="space-y-2">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#1a73e8]">Data Quality</div>
+              <h3 className="text-lg font-bold text-slate-900">Dataset Health &amp; Balance</h3>
+              <p className="text-sm text-slate-600">
+                Automatically detect blurry images, class imbalance, and duplicate samples before training starts.
+              </p>
+            </div>
+            <button type="button" onClick={() => onGetStarted()} className="text-left text-xs font-bold text-[#1a73e8] hover:underline">
+              Try Dataset Health in Studio →
+            </button>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 p-5 flex flex-col justify-between space-y-4">
+            <div className="space-y-2">
+              <div className="text-xs font-bold uppercase tracking-wider text-emerald-700">Benchmarking</div>
+              <h3 className="text-lg font-bold text-slate-900">Excel Experiment Analyzer</h3>
+              <p className="text-sm text-slate-600">
+                Upload multi-sheet .xlsx training logs to compare epochs, batch sizes, learning rates, and overfitting trends.
+              </p>
+            </div>
+            <button type="button" onClick={onOpenExcel} className="text-left text-xs font-bold text-emerald-700 hover:underline">
+              Open Excel Analyzer →
+            </button>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 p-5 flex flex-col justify-between space-y-4">
+            <div className="space-y-2">
+              <div className="text-xs font-bold uppercase tracking-wider text-amber-700">Architecture</div>
+              <h3 className="text-lg font-bold text-slate-900">Platform &amp; Stack Guide</h3>
+              <p className="text-sm text-slate-600">
+                Learn how MobileNetV2 transfer learning, MediaPipe Pose MLP, and FastAPI work under the hood.
+              </p>
+            </div>
+            <button type="button" onClick={onOpenAbout} className="text-left text-xs font-bold text-amber-700 hover:underline">
+              Read Technical Overview →
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* 6. Bottom Get Started Banner */}
+      <section className="bg-[#1a73e8] text-white rounded-3xl p-8 sm:p-10 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-md">
+        <div className="space-y-1.5 text-center sm:text-left">
+          <h2 className="text-2xl sm:text-3xl font-bold">Ready to train your own model?</h2>
+          <p className="text-blue-100 text-sm sm:text-base">
+            Jump straight into the New Project studio and train with your webcam, mic, or files.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => onGetStarted()}
+          className="bg-white text-[#1a73e8] hover:bg-blue-50 font-bold px-8 py-3.5 rounded-xl text-base shadow-sm whitespace-nowrap cursor-pointer transition-colors"
+        >
           Get Started →
         </button>
       </section>
@@ -224,7 +428,7 @@ export function LandingHome({ onGetStarted, onOpenExcel }) {
 }
 
 /* Page 2: Teachable Machine /train New Project Selection Page */
-export function NewProjectPage({ open, toast }) {
+export function NewProjectPage({ open, toast, autoType, clearAutoType }) {
   const { data, error, loading, reload } = useLoad(api.projects, []);
   const [m, setM] = useState(false);
   const [creatingType, setCreatingType] = useState(null);
@@ -247,6 +451,13 @@ export function NewProjectPage({ open, toast }) {
     }
     setCreatingType(null);
   };
+
+  useEffect(() => {
+    if (!autoType || loading) return;
+    const tpl = PROJECT_TEMPLATES.find((t) => t.type === autoType);
+    clearAutoType?.();
+    if (tpl) quickCreate(tpl);
+  }, [autoType, loading]);
 
   const create = async () => {
     try {
