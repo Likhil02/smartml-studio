@@ -89,10 +89,150 @@ const HERO_DEMOS = [
   },
 ];
 
+/* Real Teachable Machine Showcase Examples (with official links + carousel) */
+const MADE_WITH_TM_EXAMPLES = [
+  {
+    title: "Tiny Sorter",
+    desc: "A DIY experiment connecting Arduino and Teachable Machine.",
+    linkText: "Learn more",
+    url: "https://experiments.withgoogle.com/tiny-sorter/view",
+    badge: "Image + Hardware",
+    art: (
+      <svg viewBox="0 0 320 180" className="w-full h-full">
+        <defs>
+          <linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#1e3a8a" />
+            <stop offset="100%" stopColor="#3b82f6" />
+          </linearGradient>
+        </defs>
+        <rect width="320" height="180" fill="url(#bg1)" />
+        <rect x="30" y="95" width="260" height="16" rx="4" fill="#0f172a" />
+        <path d="M95 40 L215 78 L205 95 L88 56 Z" fill="#f8fafc" />
+        <circle cx="115" cy="42" r="7" fill="#f43f5e" />
+        <circle cx="135" cy="48" r="7" fill="#facc15" />
+        <circle cx="155" cy="54" r="7" fill="#4ade80" />
+        <rect x="82" y="64" width="38" height="46" rx="6" fill="#e2e8f0" />
+        <circle cx="94" cy="82" r="7" fill="#334155" />
+        <circle cx="110" cy="82" r="7" fill="#334155" />
+        <circle cx="72" cy="138" r="8" fill="#fb923c" />
+      </svg>
+    ),
+  },
+  {
+    title: "Project Euphonia",
+    desc: "Steve Saling is using Teachable Machine to communicate in new ways, such as using facial gestures to trigger sounds.",
+    linkText: "Watch video",
+    url: "https://www.youtube.com/watch?v=OAdegPmkK-o",
+    badge: "Accessibility",
+    art: (
+      <svg viewBox="0 0 320 180" className="w-full h-full">
+        <defs>
+          <linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#334155" />
+            <stop offset="100%" stopColor="#64748b" />
+          </linearGradient>
+        </defs>
+        <rect width="320" height="180" fill="url(#bg2)" />
+        <circle cx="160" cy="78" r="36" fill="#fed7aa" />
+        <path d="M105 168 C105 130 215 130 215 168" fill="#1e293b" />
+        <circle cx="148" cy="74" r="4" fill="#1e293b" />
+        <circle cx="172" cy="74" r="4" fill="#1e293b" />
+        <path d="M148 90 Q160 100 172 90" stroke="#1e293b" strokeWidth="3" fill="none" strokeLinecap="round" />
+        <rect x="196" y="64" width="16" height="28" rx="6" fill="#0f172a" />
+        <circle cx="255" cy="45" r="18" fill="#1a73e8" opacity="0.9" />
+        <polygon points="251,38 251,52 263,45" fill="#ffffff" />
+      </svg>
+    ),
+  },
+  {
+    title: "Teachable Snake",
+    desc: "Vince MingPu Shao used Teachable Machine to turn their webcam and a piece of paper into a game controller.",
+    linkText: "Learn more",
+    url: "https://experiments.withgoogle.com/teachable-snake",
+    badge: "Webcam Game",
+    art: (
+      <svg viewBox="0 0 320 180" className="w-full h-full">
+        <defs>
+          <linearGradient id="bg3" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#78350f" />
+            <stop offset="100%" stopColor="#b45309" />
+          </linearGradient>
+        </defs>
+        <rect width="320" height="180" fill="url(#bg3)" />
+        <polygon points="45,45 195,30 210,135 60,150" fill="#0f172a" stroke="#94a3b8" strokeWidth="3" />
+        <polygon points="56,54 186,41 198,125 68,138" fill="#f8fafc" />
+        <rect x="64" y="56" width="120" height="16" fill="#1e1b4b" />
+        <text x="72" y="67" fill="#ffffff" fontSize="9" fontWeight="bold">Teachable Snake</text>
+        <path d="M95 105 L135 105 L135 88 L160 88" stroke="#16a34a" strokeWidth="6" fill="none" strokeLinecap="round" />
+        <rect x="218" y="34" width="76" height="58" rx="6" fill="#e2e8f0" stroke="#ffffff" strokeWidth="2" />
+        <rect x="242" y="46" width="24" height="32" rx="2" fill="#ffffff" stroke="#1a73e8" strokeWidth="2" />
+        <path d="M254 55 L254 68 M249 60 L254 55 L259 60" stroke="#1a73e8" strokeWidth="2.5" fill="none" />
+      </svg>
+    ),
+  },
+  {
+    title: "Giorgio Cam",
+    desc: "Make music by taking a picture of everyday objects — the model labels what it sees and turns it into beats.",
+    linkText: "Learn more",
+    url: "https://experiments.withgoogle.com/giorgio-cam",
+    badge: "Image + Music",
+    art: (
+      <svg viewBox="0 0 320 180" className="w-full h-full">
+        <rect width="320" height="180" fill="#4c1d95" />
+        <rect x="85" y="28" width="150" height="124" rx="16" fill="#1e1b4b" stroke="#a78bfa" strokeWidth="3" />
+        <circle cx="160" cy="86" r="28" fill="#7c3aed" stroke="#ddd6fe" strokeWidth="3" />
+        <rect x="112" y="124" width="96" height="14" rx="7" fill="#ec4899" />
+      </svg>
+    ),
+  },
+  {
+    title: "Move Mirror",
+    desc: "Explore thousands of human poses in real time using just your webcam and pose landmark matching.",
+    linkText: "Learn more",
+    url: "https://experiments.withgoogle.com/move-mirror",
+    badge: "Pose Estimation",
+    art: (
+      <svg viewBox="0 0 320 180" className="w-full h-full">
+        <rect width="320" height="180" fill="#065f46" />
+        <circle cx="110" cy="52" r="12" fill="#6ee7b7" />
+        <path d="M75 72 L110 82 L145 65 M110 82 L110 118 M110 118 L88 150 M110 118 L132 150" stroke="#6ee7b7" strokeWidth="6" strokeLinecap="round" fill="none" />
+        <circle cx="215" cy="52" r="12" fill="#fde047" />
+        <path d="M180 72 L215 82 L250 65 M215 82 L215 118 M215 118 L193 150 M215 118 L237 150" stroke="#fde047" strokeWidth="6" strokeLinecap="round" fill="none" />
+      </svg>
+    ),
+  },
+  {
+    title: "Sound & Clap Controller",
+    desc: "Train a custom audio classifier in Smart ML Studio to detect claps, snaps, or voice cues from your mic.",
+    linkText: "Try in Audio Studio →",
+    studioType: "audio",
+    badge: "Smart ML Studio",
+    art: (
+      <svg viewBox="0 0 320 180" className="w-full h-full">
+        <rect width="320" height="180" fill="#0f172a" />
+        {[70, 95, 120, 145, 170, 195, 220, 245].map((x, idx) => {
+          const h = [34, 68, 96, 52, 110, 74, 42, 60][idx];
+          return <rect key={x} x={x} y={90 - h / 2} width="12" height={h} rx="6" fill={idx % 2 === 0 ? "#38bdf8" : "#34d399"} />;
+        })}
+      </svg>
+    ),
+  },
+];
+
 /* Page 1: Teachable Machine Landing Home with Full Sections & Working Redirects */
 export function LandingHome({ onGetStarted, onOpenExcel, onOpenAbout }) {
   const [demoIdx, setDemoIdx] = useState(0);
+  const [carouselIdx, setCarouselIdx] = useState(0);
   const activeDemo = HERO_DEMOS[demoIdx];
+
+  const visibleShowcase = [0, 1, 2].map(
+    (offset) => MADE_WITH_TM_EXAMPLES[(carouselIdx + offset) % MADE_WITH_TM_EXAMPLES.length]
+  );
+
+  const prevSlide = () =>
+    setCarouselIdx((prev) => (prev - 1 + MADE_WITH_TM_EXAMPLES.length) % MADE_WITH_TM_EXAMPLES.length);
+  const nextSlide = () =>
+    setCarouselIdx((prev) => (prev + 1) % MADE_WITH_TM_EXAMPLES.length);
 
   return (
     <div className="space-y-16 pb-16">
@@ -235,7 +375,7 @@ export function LandingHome({ onGetStarted, onOpenExcel, onOpenAbout }) {
         </div>
       </section>
 
-      {/* 3. What can I use to teach it? (Teachable Machine Signature Section) */}
+      {/* 3. What can I use to teach it? */}
       <section className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-10 space-y-8">
         <div className="max-w-3xl">
           <h2 className="text-3xl font-bold text-slate-900">What can I use to teach it?</h2>
@@ -297,66 +437,95 @@ export function LandingHome({ onGetStarted, onOpenExcel, onOpenAbout }) {
         </div>
       </section>
 
-      {/* 4. Made with Smart ML Studio (Showcase Cards with Direct Launch Links) */}
-      <section className="space-y-6">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h2 className="text-3xl font-bold text-slate-900">Made with Smart ML Studio</h2>
-            <p className="text-sm sm:text-base text-slate-600 mt-1">
-              Explore what you can build in minutes — click any project idea to launch its workspace.
-            </p>
+      {/* 4. Made with Teachable Machine (Exact Carousel + Official Links) */}
+      <section className="space-y-8 py-2">
+        <div className="text-center space-y-2">
+          <h2 className="text-3xl sm:text-4xl font-bold text-slate-900">Made with Teachable Machine</h2>
+          <p className="text-sm sm:text-base text-slate-600">
+            See real examples built with Teachable Machine — click any link below to view the project or video.
+          </p>
+        </div>
+
+        <div className="relative flex items-center gap-3 sm:gap-5">
+          {/* Left Arrow */}
+          <button
+            type="button"
+            aria-label="Previous examples"
+            onClick={prevSlide}
+            className="w-10 h-10 rounded-full bg-white border border-slate-200 shadow-xs flex items-center justify-center text-[#1a73e8] hover:bg-blue-50 font-bold text-lg shrink-0 cursor-pointer"
+          >
+            ‹
+          </button>
+
+          {/* 3 Visible Cards */}
+          <div className="grid md:grid-cols-3 gap-6 flex-1">
+            {visibleShowcase.map((item) => (
+              <div key={item.title} className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between">
+                <div>
+                  <div className="aspect-video w-full overflow-hidden bg-slate-100 relative">
+                    {item.art}
+                    <span className="absolute top-3 right-3 text-[11px] font-semibold bg-white/95 text-slate-800 px-2.5 py-0.5 rounded-full shadow-xs">
+                      {item.badge}
+                    </span>
+                  </div>
+                  <div className="p-5 space-y-2">
+                    <h3 className="text-lg font-bold text-slate-900">{item.title}</h3>
+                    <p className="text-sm text-slate-600 leading-relaxed">{item.desc}</p>
+                  </div>
+                </div>
+
+                <div className="px-5 pb-5">
+                  {item.url ? (
+                    <a
+                      href={item.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-block text-sm font-semibold text-[#1a73e8] underline underline-offset-4 hover:text-[#1557b0]"
+                    >
+                      {item.linkText}
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onGetStarted(item.studioType)}
+                      className="text-sm font-semibold text-[#1a73e8] underline underline-offset-4 hover:text-[#1557b0] cursor-pointer"
+                    >
+                      {item.linkText}
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
           </div>
-          <button type="button" onClick={() => onGetStarted()} className="btn2 text-xs sm:text-sm">
-            Create Your Own →
+
+          {/* Right Arrow */}
+          <button
+            type="button"
+            aria-label="Next examples"
+            onClick={nextSlide}
+            className="w-10 h-10 rounded-full bg-white border border-slate-200 shadow-xs flex items-center justify-center text-[#1a73e8] hover:bg-blue-50 font-bold text-lg shrink-0 cursor-pointer"
+          >
+            ›
           </button>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-6">
-          {[
-            {
-              badge: "Image Classification",
-              badgeColor: "indigo",
-              title: "Object & Gesture Sorting",
-              desc: "Train your webcam to distinguish hand signs, product defects, or everyday objects in real time with confidence bars.",
-              linkText: "Build with Image Studio →",
-              type: "image",
-            },
-            {
-              badge: "Audio Recognition",
-              badgeColor: "emerald",
-              title: "Smart Sound & Voice Commands",
-              desc: "Recognize claps, snaps, whistles, or spoken keywords using live microphone spectrograms.",
-              linkText: "Build with Audio Studio →",
-              type: "audio",
-            },
-            {
-              badge: "Pose Estimation",
-              badgeColor: "amber",
-              title: "Fitness & Yoga Posture Coach",
-              desc: "Detect exercise stances, head tilts, or ergonomic sitting posture using 33-point body tracking.",
-              linkText: "Build with Pose Studio →",
-              type: "pose",
-            },
-          ].map((card) => (
-            <div
-              key={card.title}
-              onClick={() => onGetStarted(card.type)}
-              className="tm-card p-6 cursor-pointer flex flex-col justify-between space-y-4"
-            >
-              <div className="space-y-2.5">
-                <Badge color={card.badgeColor}>{card.badge}</Badge>
-                <h3 className="text-lg font-bold text-slate-900">{card.title}</h3>
-                <p className="text-sm text-slate-600 leading-relaxed">{card.desc}</p>
-              </div>
-              <div className="pt-3 border-t border-slate-100 text-xs font-bold text-[#1a73e8]">
-                {card.linkText}
-              </div>
-            </div>
+        {/* Carousel Dots */}
+        <div className="flex justify-center gap-2">
+          {MADE_WITH_TM_EXAMPLES.map((ex, idx) => (
+            <button
+              key={ex.title}
+              type="button"
+              aria-label={`Slide ${idx + 1}`}
+              onClick={() => setCarouselIdx(idx)}
+              className={`h-2 rounded-full transition-all ${
+                carouselIdx === idx ? "w-6 bg-[#1a73e8]" : "w-2 bg-slate-300 hover:bg-slate-400"
+              }`}
+            />
           ))}
         </div>
       </section>
 
-      {/* 5. For Learning & Experimentation (Curriculum / Tools Section) */}
+      {/* 5. For Learning & Research */}
       <section className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-10 space-y-6">
         <div className="max-w-2xl">
           <h2 className="text-3xl font-bold text-slate-900">For Learning &amp; Research</h2>
